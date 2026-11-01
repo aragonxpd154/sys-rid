@@ -2,7 +2,7 @@
   <img alt="SYS-RID" src="sysrid/static/img/sysrid-azul.png" width="300"/>
 </h1>
 
-<h4 align="center">Gestão de manutenção, ativos e estoque da Transmissão — Ordens de Serviço, preventivas automáticas, inventário de equipamentos, documentação técnica e indicadores.</h4>
+<h4 align="center">Gestão de manutenção, ativos e estoque da Transmissão   Ordens de Serviço, preventivas automáticas, inventário de equipamentos, documentação técnica e indicadores.</h4>
 
 <p align="center">
   <img alt="Versão" src="https://img.shields.io/badge/vers%C3%A3o-2.0.0-1b357e">
@@ -29,9 +29,9 @@
 
 ## 📡 Visão geral
 
-O **SYS-RID** nasceu na Transmissão da **Rede Gazeta** (Vitória/ES) como um sistema PHP para registrar postos, equipamentos e manuais. A **versão 2.0** é uma reescrita completa: o sistema agora organiza toda a rotina de manutenção da equipe — da corretiva aberta às 3h da manhã à preventiva trimestral do gerador — em uma interface moderna, no mesmo padrão visual do **Painel Tx**, pronta para rodar em um servidor Linux da rede interna.
+O **SYS-RID** nasceu na Transmissão da **Rede Gazeta** (Vitória/ES) como um sistema PHP para registrar postos, equipamentos e manuais. A **versão 2.0** é uma reescrita completa: o sistema agora organiza toda a rotina de manutenção da equipe   da corretiva aberta às 3h da manhã à preventiva trimestral do gerador   em uma interface moderna, no mesmo padrão visual do **Painel Tx**, pronta para rodar em um servidor Linux da rede interna.
 
-- **Ordens de Serviço** de 5 tipos: corretiva, preventiva, preditiva, inspeção e demanda externa — programadas ou não programadas.
+- **Ordens de Serviço** de 5 tipos: corretiva, preventiva, preditiva, inspeção e demanda externa   programadas ou não programadas.
 - **Planos de preventiva** que geram as OS sozinhos todo dia, sem duplicar.
 - **Abrigos e equipamentos** com mapa, ficha técnica, histórico de manutenção e manuais anexados.
 - **Estoque** de peças, sobressalentes e ferramentas, com baixa automática quando a peça é aplicada numa OS.
@@ -69,7 +69,7 @@ O **SYS-RID** nasceu na Transmissão da **Rede Gazeta** (Vitória/ES) como um si
 
 ### Abrigos e equipamentos
 - Abrigos com tipo (Abrigo, Sede, RTV, RTVD, PDB…), ordem de importância, situação, coordenadas, UC de energia, contatos e instruções de acesso.
-- O instalador já cadastra os abrigos da Gazeta Vix (Fonte Grande, Sede, Serra, Morro do Céu, Morro do Moreno, Viana, Domingos Martins, Pedra Azul, Santa Maria de Jetibá e os PDBs). **As coordenadas são aproximadas — revise em Abrigos › Editar.**
+- O instalador já cadastra os abrigos da Gazeta Vix (Fonte Grande, Sede, Serra, Morro do Céu, Morro do Moreno, Viana, Domingos Martins, Pedra Azul, Santa Maria de Jetibá e os PDBs). **As coordenadas são aproximadas   revise em Abrigos › Editar.**
 - Equipamentos com as categorias do SYS-RID 1.x (`TX`, `RX`, `SW`, `SU`, `NB`, `LK`) e novas (`EX`, `MUX`, `ANT`, `GMG`, `CLI`, `ENE`), nº de série, patrimônio, firmware, canal, frequência, potência, IP, instalação e garantia.
 - Mapa com cor por situação: verde (sem OS), azul (OS em aberto), laranja (prioridade alta), vermelho pulsante (crítica).
 
@@ -85,7 +85,7 @@ O **SYS-RID** nasceu na Transmissão da **Rede Gazeta** (Vitória/ES) como um si
 
 ## 🚀 Instalação em produção (Linux)
 
-Testado em **Debian 12 / Ubuntu 22.04+**. Requisitos mínimos: 1 vCPU, 1 GB RAM — roda tranquilamente no mesmo servidor do Painel Tx.
+Testado em **Debian 12 / Ubuntu 22.04+**. Requisitos mínimos: 1 vCPU, 1 GB RAM   roda tranquilamente no mesmo servidor do Painel Tx.
 
 ```bash
 sudo apt install -y git
@@ -131,7 +131,7 @@ cd /opt/sys-rid && sudo ./update.sh                         # atualiza para a ve
 
 **Backup:** o banco é um único arquivo SQLite. Copie `/var/lib/sys-rid/backups/` (banco) e `/var/lib/sys-rid/uploads/` (arquivos) para fora do servidor. Para restaurar: pare o serviço, substitua `/var/lib/sys-rid/sysrid.db` pelo backup e inicie de novo.
 
-**Monitoramento:** `GET /saude` responde `{"status":"ok"}` sem login — use no Painel Tx ou no Zabbix.
+**Monitoramento:** `GET /saude` responde `{"status":"ok"}` sem login   use no Painel Tx ou no Zabbix.
 
 ## 🔌 API de integração
 
@@ -184,18 +184,18 @@ deploy/                # systemd (serviço + timer) e nginx
 install.sh · update.sh · bin/sysrid
 ```
 
-**Stack:** Python 3 · Flask · SQLite (WAL) · Gunicorn · nginx · Chart.js · Leaflet · Inter. Sem CDN — tudo servido localmente.
+**Stack:** Python 3 · Flask · SQLite (WAL) · Gunicorn · nginx · Chart.js · Leaflet · Inter. Sem CDN   tudo servido localmente.
 
 ### Do SYS-RID 1.x para o 2.0
 
-A versão 1.x (PHP + MySQL, 2018) continua disponível na tag [`v1.0.0`](https://github.com/aragonxpd154/sys-rid/tree/v1.0.0) e no histórico do Git. A 2.0 não reaproveita o banco antigo — ele continha apenas registros de teste. Veja o [CHANGELOG](CHANGELOG.md).
+A versão 1.x (PHP + MySQL, 2018) continua disponível na tag [`v1.0.0`](https://github.com/aragonxpd154/sys-rid/tree/v1.0.0) e no histórico do Git. A 2.0 não reaproveita o banco antigo   ele continha apenas registros de teste. Veja o [CHANGELOG](CHANGELOG.md).
 
 ## 📝 Licença
 
-GPL v3.0 — veja [LICENSE](LICENSE).
+GPL v3.0   veja [LICENSE](LICENSE).
 
 Créditos de terceiros: [Chart.js](https://www.chartjs.org/) (MIT), [Leaflet](https://leafletjs.com/) (BSD-2), [Lucide](https://lucide.dev/) (ISC), fontes [Inter](https://rsms.me/inter/) e [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL), limites municipais do ES do IBGE via [geodata-br](https://github.com/tbrugz/geodata-br).
 
 ---
 
-Feito com ♥ por **Marcos Santos (Obel)** — Transmissão · Rede Gazeta · [LinkedIn](https://www.linkedin.com/in/marcosobel)
+Feito com ♥ por **Marcos Santos (Obel)**   Transmissão · Rede Gazeta · [LinkedIn](https://www.linkedin.com/in/marcosobel)
