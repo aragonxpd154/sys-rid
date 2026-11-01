@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, options %}
+{% block title %}{{ u.nome if u.id else 'Novo usuário' }}{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles">
+  <div class="eyebrow"><a href="{{ url_for('admin.usuarios') }}">Usuários</a> {{ icon('chev','sm') }} {{ u.username if u.id else 'Novo' }}</div>
+  <h1>{{ 'Editar ' ~ u.nome if u.id else 'Novo usuário' }}</h1></div></div>
+<form class="card" method="post" style="max-width:820px">{{ csrf() }}
+  <div class="card-b"><div class="form-grid">
+    <div class="col-6"><label class="req">Usuário (login)</label><input name="username" value="{{ u.username or '' }}" {{ 'disabled' if u.id else 'required' }} autocomplete="off"></div>
+    <div class="col-6"><label class="req">Nome completo</label><input name="nome" value="{{ u.nome or '' }}" required></div>
+    <div class="col-6"><label>E-mail</label><input type="email" name="email" value="{{ u.email or '' }}"></div>
+    <div class="col-6"><label>Perfil</label><select name="role">{{ options(D.ROLES, u.role) }}</select></div>
+    <div class="col-6"><label class="{{ '' if u.id else 'req' }}">{{ 'Nova senha (deixe em branco para manter)' if u.id else 'Senha inicial' }}</label>
+      <input type="password" name="senha" {{ '' if u.id else 'required' }} minlength="8" autocomplete="new-password"><div class="help">Mínimo 8 caracteres, com letras e números.</div></div>
+    {% if u.id %}<div class="col-6" style="align-self:center"><label class="check"><input type="checkbox" name="ativo" value="1" {{ 'checked' if u.ativo }}> Usuário ativo</label>
+      {% if u.bloqueado_ate %}<div class="help">Bloqueado até {{ u.bloqueado_ate|datahora }} — salvar desbloqueia.</div>{% endif %}</div>{% endif %}
+  </div>
+  <div class="form-actions"><a class="btn ghost" href="{{ url_for('admin.usuarios') }}">Cancelar</a><button class="btn primary">{{ icon('check','sm') }}Salvar</button></div></div>
+</form>
+{% endblock %}

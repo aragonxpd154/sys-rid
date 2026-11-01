@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}{{ titulo }}{% endblock %}
+{% macro corpo() %}
+<div class="card" style="max-width:560px;margin:60px auto">
+  <div class="card-b center" style="padding:40px 30px">
+    <div class="mono muted" style="font-size:42px;font-weight:700">{{ codigo }}</div>
+    <h1 style="margin:8px 0 6px">{{ titulo }}</h1>
+    <p class="t2">{{ mensagem }}</p>
+    <div class="actions" style="justify-content:center;margin-top:18px">
+      <a class="btn" href="javascript:history.back()">{{ icon('back','sm') }}Voltar</a>
+      <a class="btn primary" href="{{ url_for('main.dashboard') }}">Ir para o painel</a>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+{% block content %}{{ corpo() }}{% endblock %}
+{% block public %}<div style="padding:20px">{{ corpo() }}</div>{% endblock %}

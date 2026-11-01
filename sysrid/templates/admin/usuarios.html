@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Usuários{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles"><h1>Usuários</h1><div class="sub">Perfis: administrador, operador/especialista (abre OS e edita cadastros), técnico (registra demandas e executa as próprias OS) e somente leitura.</div></div>
+  <div class="actions"><a class="btn primary" href="{{ url_for('admin.usuario_novo') }}">{{ icon('plus','sm') }}Novo usuário</a></div>
+</div>
+<div class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>E-mail</th><th class="num">OS em aberto</th><th>Último acesso</th><th>Situação</th></tr></thead>
+  <tbody>{% for u in users %}
+    <tr class="clickable" data-href="{{ url_for('admin.usuario_editar', uid=u.id) }}" style="{{ 'opacity:.55' if not u.ativo }}">
+      <td class="title-cell">{{ u.nome }}</td><td class="mono">{{ u.username }}</td>
+      <td><span class="badge {{ 'b-violet' if u.role == 'admin' else ('b-blue' if u.role == 'operador' else '') }}">{{ D.ROLES[u.role] }}</span></td>
+      <td>{{ u.email or '—' }}</td><td class="num">{{ u.os_abertas }}</td><td class="muted">{{ u.ultimo_login|datahora }}</td>
+      <td>{% if not u.ativo %}<span class="badge b-gray">Inativo</span>{% elif u.bloqueado_ate %}<span class="badge b-warn">Bloqueado</span>{% else %}<span class="badge b-good"><span class="dot"></span>Ativo</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

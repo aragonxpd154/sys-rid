@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, empty, options_rows %}
+{% block title %}Relatórios{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles"><h1>Relatórios e indicadores</h1>
+    <div class="sub">Período {{ de|data }} a {{ ate|data }}{% if abrigo %} · {{ (abrigos|selectattr('id','equalto',abrigo|int)|first).nome }}{% endif %} · gerado em {{ gerado }}</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('relatorios.index', de=de, ate=ate, abrigo=abrigo, formato='csv') }}">{{ icon('csv','sm') }}CSV por abrigo</a>
+    <a class="btn" href="{{ url_for('ordens.lista', de=de, ate=ate, abrigo=abrigo, vista='todas', formato='csv') }}">{{ icon('csv','sm') }}CSV de OS</a>
+    <button class="btn" onclick="window.print()">{{ icon('print','sm') }}Imprimir</button>
+  </div>
+</div>
+<div class="card" style="margin-bottom:16px">
+  <form class="filters" method="get" style="border-bottom:0">
+    <div class="f"><label>De</label><input type="date" name="de" value="{{ de }}"></div>
+    <div class="f"><label>Até</label><input type="date" name="ate" value="{{ ate }}"></div>
+    <div class="f"><label>Abrigo</label><select name="abrigo">{{ options_rows(abrigos, abrigo, 'Todos') }}</select></div>
+    <button class="btn primary">{{ icon('filter','sm') }}Aplicar</button>
+    <span class="muted" style="font-size:12px;align-self:center">Atalhos:</span>
+    {% for dias, rot in [(30,'30 dias'),(90,'90 dias'),(180,'6 meses'),(365,'12 meses')] %}
+      <a class="btn sm ghost" href="{{ url_for('relatorios.index', dias=dias, abrigo=abrigo) }}" data-dias="{{ dias }}">{{ rot }}</a>{% endfor %}
+  </form>
+</div>
+
+<div class="kpis">
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('os','sm') }}</span>OS no período</div><div class="value">{{ k.total }}</div>
+    <div class="hint">{{ k.nao_programadas }} não programadas · {{ k.canceladas }} canceladas</div></div>
+  <div class="card kpi is-good"><div class="label"><span class="ic">{{ icon('check','sm') }}</span>Concluídas</div><div class="value">{{ k.concluidas }}</div>
+    <div class="hint">{% if k.taxa_conclusao is not none %}{{ k.taxa_conclusao|num(0) }}% do total{% else %}—{% endif %} · {{ k.abertas }} ainda abertas</div></div>
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('clock','sm') }}</span>Tempo médio de atendimento</div>
+    <div class="value">{% if k.mttr is not none %}{{ k.mttr|num(1) }} <span style="font-size:15px" class="muted">h</span>{% else %}—{% endif %}</div><div class="hint">Corretivas: abertura → conclusão</div></div>
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('prev','sm') }}</span>Preventivas no prazo</div>
+    <div class="value">{% if k.prev_prazo_pct is not none %}{{ k.prev_prazo_pct|num(0) }}%{% else %}—{% endif %}</div><div class="hint">Concluídas até a data prevista</div></div>
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('wrench','sm') }}</span>Horas trabalhadas</div><div class="value">{{ k.horas|num(1) }}</div></div>
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('dollar','sm') }}</span>Custos + peças</div><div class="value" style="font-size:24px">{{ (k.custo + k.pecas)|moeda }}</div>
+    <div class="hint">{{ k.custo|moeda }} lançados · {{ k.pecas|moeda }} em peças</div></div>
+</div>
+
+<div class="grid g-main">
+  <div class="card"><div class="card-h"><h2>{{ icon('rel') }}OS por abrigo e tipo</h2></div>
+    <div class="card-b">
+      {% if grafico.labels %}
+      <div class="chart-legend"><span><i style="background:var(--s1)"></i>Corretivas</span><span><i style="background:var(--s2)"></i>Preventivas</span><span><i style="background:var(--muted)"></i>Outras (preditiva, inspeção, externa)</span></div>
+      <div class="chart-box"><canvas id="g-abrigos" role="img" aria-label="OS por abrigo e tipo"></canvas></div>
+      {% else %}{{ empty('Sem OS no período.') }}{% endif %}
+    </div></div>
+  <div class="card"><div class="card-h"><h2>{{ icon('os') }}Distribuição por tipo</h2></div>
+    <div class="card-b">
+      {% set tot = k.total or 1 %}
+      {% for key, rot in TIPOS.items() %}{% set n = por_tipo.get(key, 0) %}
+      <div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>{{ rot }}</span><span class="mono">{{ n }} <span class="muted">· {{ (n / tot * 100)|num(0) }}%</span></span></div>
+        <div class="meter" style="margin-top:5px"><span style="width:{{ (n / tot * 100)|round }}%;background:var(--s{{ loop.index }})"></span></div></div>
+      {% endfor %}
+    </div></div>
+</div>
+
+<div class="card" style="margin-top:16px"><div class="card-h"><h2>{{ icon('abrigo') }}Resumo por abrigo</h2></div>
+  {% if por_abrigo %}<div class="table-wrap"><table class="table">
+    <thead><tr><th>Abrigo</th><th class="num">Total</th><th class="num">Corretivas</th><th class="num">Preventivas</th><th class="num">Outras</th><th class="num">Em aberto</th><th class="num">Horas</th><th class="num">Custos</th></tr></thead><tbody>
+    {% for r in por_abrigo %}<tr><td class="title-cell">{% if r.id %}<a href="{{ url_for('abrigos.detalhe', aid=r.id) }}" style="color:inherit">{{ r.nome }}</a>{% else %}{{ r.nome }}{% endif %}</td>
+      <td class="num">{{ r.total }}</td><td class="num">{{ r.corretivas }}</td><td class="num">{{ r.preventivas }}</td><td class="num">{{ r.outras }}</td>
+      <td class="num">{{ r.abertas }}</td><td class="num">{{ r.horas|num(1) }}</td><td class="num mono">{{ (r.custo or 0)|moeda }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}{{ empty('Sem dados no período.') }}{% endif %}
+</div>
+
+<div class="grid g-2" style="margin-top:16px">
+  <div class="card"><div class="card-h"><h2>{{ icon('alert') }}Equipamentos com mais corretivas</h2></div>
+    {% if top_equip %}<div class="table-wrap"><table class="table compact"><thead><tr><th>Equipamento</th><th>Abrigo</th><th class="num">Corretivas</th></tr></thead><tbody>
+      {% for e in top_equip %}<tr><td><a href="{{ url_for('equipamentos.detalhe', eid=e.id) }}">{{ e.nome }}</a></td><td>{{ e.abrigo or '—' }}</td><td class="num">{{ e.n }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}{{ empty('Nenhuma corretiva vinculada a equipamento.') }}{% endif %}</div>
+  <div class="card"><div class="card-h"><h2>{{ icon('users') }}Produtividade da equipe</h2></div>
+    {% if por_executor %}<div class="table-wrap"><table class="table compact"><thead><tr><th>Executor</th><th class="num">OS atribuídas</th><th class="num">Concluídas</th><th class="num">Horas</th></tr></thead><tbody>
+      {% for u in por_executor %}<tr><td>{{ u.nome }}</td><td class="num">{{ u.total }}</td><td class="num">{{ u.concluidas }}</td><td class="num">{{ u.horas|num(1) }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}{{ empty('Sem OS atribuídas no período.') }}{% endif %}</div>
+</div>
+{% endblock %}
+{% block scripts_vendor %}<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  // atalhos de período
+  document.querySelectorAll("[data-dias]").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    const ate = new Date(), de = new Date(); de.setDate(ate.getDate() - Number(a.dataset.dias));
+    const f = d => d.toISOString().slice(0, 10);
+    const u = new URL(location.href); u.searchParams.set("de", f(de)); u.searchParams.set("ate", f(ate)); u.searchParams.delete("dias");
+    location.href = u.toString();
+  }));
+  const g = {{ grafico|tojson }};
+  const c = document.getElementById("g-abrigos");
+  if (c) SR.bar(c, {labels: g.labels, series: [
+    {label: "Corretivas", data: g.corretivas, color: "--s1"},
+    {label: "Preventivas", data: g.preventivas, color: "--s2"},
+    {label: "Outras", data: g.outras, color: "--muted"}]}, {stacked: true});
+})();
+</script>
+{% endblock %}

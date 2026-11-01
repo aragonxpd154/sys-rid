@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_os, prioridade, empty, paginacao, options, options_rows %}
+{% block title %}Ordens de serviço{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles"><h1>Ordens de serviço</h1><div class="sub">Corretivas, preventivas, preditivas, inspeções e demandas externas — programadas ou não.</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('ordens.lista', formato='csv', **fl) }}">{{ icon('csv','sm') }}Exportar</a>
+    {% if pode('os.criar') or pode('os.criar_nao_programada') %}
+    <a class="btn primary" href="{{ url_for('ordens.nova') }}">{{ icon('plus','sm') }}{{ 'Nova OS' if pode('os.criar') else 'Registrar demanda' }}</a>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <nav class="tabs">
+    {% set base = {} %}
+    <a href="{{ url_for('ordens.lista', vista='abertas') }}" class="{{ 'active' if vista == 'abertas' }}">Em aberto <span class="n">{{ contagem.abertas }}</span></a>
+    <a href="{{ url_for('ordens.lista', vista='atrasadas') }}" class="{{ 'active' if vista == 'atrasadas' }}">Atrasadas <span class="n {{ 'crit' if contagem.atrasadas }}">{{ contagem.atrasadas }}</span></a>
+    {% if g.user.role != 'leitura' %}<a href="{{ url_for('ordens.lista', vista='minhas') }}" class="{{ 'active' if vista == 'minhas' }}">Minhas <span class="n">{{ contagem.minhas }}</span></a>{% endif %}
+    <a href="{{ url_for('ordens.lista', vista='concluidas') }}" class="{{ 'active' if vista == 'concluidas' }}">Concluídas</a>
+    <a href="{{ url_for('ordens.lista', vista='todas') }}" class="{{ 'active' if vista == 'todas' }}">Todas</a>
+  </nav>
+  <form class="filters" method="get">
+    <input type="hidden" name="vista" value="{{ vista }}">
+    <div class="f grow"><label>Buscar</label><input name="q" value="{{ fl.q }}" placeholder="Nº da OS, título, descrição, solicitante…"></div>
+    <div class="f"><label>Abrigo</label><select name="abrigo">{{ options_rows(abrigos, fl.abrigo, 'Todos') }}</select></div>
+    <div class="f"><label>Tipo</label><select name="tipo">{{ options(D.TIPOS_OS, fl.tipo, 'Todos') }}</select></div>
+    <div class="f"><label>Prioridade</label><select name="prioridade">{{ options(D.PRIORIDADES, fl.prioridade, 'Todas') }}</select></div>
+    <div class="f"><label>Status</label><select name="status">{{ options(D.STATUS_OS, fl.status, 'Todos') }}</select></div>
+    <div class="f"><label>Executor</label><select name="executor">{{ options_rows(usuarios, fl.executor, 'Todos') }}</select></div>
+    <div class="f"><label>Origem</label><select name="origem">{{ options(D.ORIGENS_OS, fl.origem, 'Todas') }}</select></div>
+    <div class="f"><label>Aberta de</label><input type="date" name="de" value="{{ fl.de }}"></div>
+    <div class="f"><label>até</label><input type="date" name="ate" value="{{ fl.ate }}"></div>
+    <button class="btn">{{ icon('filter','sm') }}Filtrar</button>
+  </form>
+  {% if ordens %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>OS</th><th>Título</th><th>Abrigo</th><th>Tipo</th><th>Prioridade</th><th>Status</th><th>Executor</th><th>Previsto</th></tr></thead>
+    <tbody>
+    {% for o in ordens %}
+      {% set atrasada = o.status in D.STATUS_OS_ABERTOS and o.previsto_para and o.previsto_para < hoje %}
+      <tr class="clickable" data-href="{{ url_for('ordens.detalhe', oid=o.id) }}">
+        <td class="os-num">{{ o.numero }}</td>
+        <td class="title-cell"><a href="{{ url_for('ordens.detalhe', oid=o.id) }}" style="color:inherit">{{ o.titulo }}</a>
+          <small>{{ o.equipamento or '' }}{% if o.origem == 'nao_programada' %}{{ ' · ' if o.equipamento }}Não programada{% endif %}</small></td>
+        <td>{{ o.abrigo or '—' }}</td>
+        <td class="nowrap">{{ D.TIPOS_OS.get(o.tipo) }}</td>
+        <td>{{ prioridade(o.prioridade) }}</td>
+        <td>{{ status_os(o.status) }}</td>
+        <td class="nowrap">{{ o.executor or '—' }}</td>
+        <td class="nowrap {{ 'late' if atrasada else 'muted' }}">{% if atrasada %}{{ icon('clock','sm') }} {% endif %}{{ o.previsto_para|data }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ paginacao(pag) }}
+  {% else %}{{ empty('Nenhuma ordem de serviço encontrada.', 'os') }}{% endif %}
+</div>
+{% endblock %}

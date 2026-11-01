@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Atalho para os comandos do SYS-RID em produção.
+#   sudo /opt/sys-rid/bin/sysrid tarefas | backup | criar-admin | seed-abrigos | init-db
+set -euo pipefail
+APP_DIR="${SYSRID_APP_DIR:-/opt/sys-rid}"
+ENV_FILE="${SYSRID_ENV_FILE:-/etc/sys-rid/sysrid.env}"
+cd "$APP_DIR"
+run() {
+  if [[ $EUID -eq 0 ]] && id sysrid &>/dev/null; then
+    sudo -E -u sysrid "$@"
+  else
+    "$@"
+  fi
+}
+set -a; [[ -f "$ENV_FILE" ]] && . "$ENV_FILE"; set +a
+export SYSRID_ENV_FILE="$ENV_FILE"
+run "$APP_DIR/venv/bin/flask" --app wsgi "$@"

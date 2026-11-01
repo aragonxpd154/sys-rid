@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_os, empty %}
+{% block title %}Busca{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles"><h1>Busca</h1>
+  <div class="sub">{% if q|length < 2 %}Digite pelo menos 2 caracteres.{% else %}{{ total }} resultado(s) para “{{ q }}”{% endif %}</div></div></div>
+{% if q|length >= 2 and total == 0 %}<div class="card">{{ empty('Nada encontrado.', 'search') }}</div>{% endif %}
+<div class="grid g-2">
+{% if res.os %}<div class="card"><div class="card-h"><h2>{{ icon('os') }}Ordens de serviço</h2></div><ul class="list">
+  {% for o in res.os %}<li><div class="grow"><b><a href="{{ url_for('ordens.detalhe', oid=o.id) }}">{{ o.titulo }}</a></b><small class="mono">{{ o.numero }}</small> <small>· {{ o.abrigo or '—' }}</small></div>{{ status_os(o.status) }}</li>{% endfor %}
+</ul></div>{% endif %}
+{% if res.equipamentos %}<div class="card"><div class="card-h"><h2>{{ icon('equip') }}Equipamentos</h2></div><ul class="list">
+  {% for e in res.equipamentos %}<li><div class="grow"><b><a href="{{ url_for('equipamentos.detalhe', eid=e.id) }}">{{ e.nome }}</a></b><small>{{ e.modelo or '' }} · S/N {{ e.numero_serie or '—' }} · Pat. {{ e.patrimonio or '—' }} · {{ e.abrigo or '—' }}</small></div></li>{% endfor %}
+</ul></div>{% endif %}
+{% if res.abrigos %}<div class="card"><div class="card-h"><h2>{{ icon('abrigo') }}Abrigos</h2></div><ul class="list">
+  {% for a in res.abrigos %}<li><div class="grow"><b><a href="{{ url_for('abrigos.detalhe', aid=a.id) }}">{{ a.nome }}</a></b><small>{{ a.tipo }} · {{ a.cidade or '' }}</small></div></li>{% endfor %}
+</ul></div>{% endif %}
+{% if res.estoque %}<div class="card"><div class="card-h"><h2>{{ icon('estoque') }}Estoque</h2></div><ul class="list">
+  {% for i in res.estoque %}<li><div class="grow"><b><a href="{{ url_for('estoque.detalhe', iid=i.id) }}">{{ i.nome }}</a></b><small class="mono">{{ i.codigo or '' }}</small></div><span class="mono">{{ i.quantidade|num }} {{ i.unidade }}</span></li>{% endfor %}
+</ul></div>{% endif %}
+{% if res.documentos %}<div class="card"><div class="card-h"><h2>{{ icon('docs') }}Documentos</h2></div><ul class="list">
+  {% for d in res.documentos %}<li><div class="grow"><b><a href="{{ url_for('documentos.baixar', did=d.id, ver=1) }}" target="_blank">{{ d.titulo }}</a></b><small>{{ D.CATEGORIAS_DOC.get(d.categoria) }} · {{ d.nome_original }}</small></div></li>{% endfor %}
+</ul></div>{% endif %}
+</div>
+{% endblock %}

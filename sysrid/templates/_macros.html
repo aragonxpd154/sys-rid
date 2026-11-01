@@ -1,0 +1,63 @@
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro status_os(s) -%}
+{% set m = {'aberta':'b-blue','andamento':'b-violet','aguardando':'b-warn','concluida':'b-good','cancelada':'b-gray'} %}
+<span class="badge {{ m.get(s,'b-gray') }}"><span class="dot"></span>{{ D.STATUS_OS.get(s, s) }}</span>
+{%- endmacro %}
+
+{% macro prioridade(p) -%}
+{% set m = {'baixa':'b-gray','media':'b-blue','alta':'b-serious','critica':'b-crit'} %}
+<span class="badge {{ m.get(p,'b-gray') }}">{% if p in ('alta','critica') %}{{ icon('alert','sm') }}{% endif %}{{ D.PRIORIDADES.get(p, p) }}</span>
+{%- endmacro %}
+
+{% macro tipo_os(t) -%}
+<span class="t2">{{ D.TIPOS_OS.get(t, t) }}</span>
+{%- endmacro %}
+
+{% macro status_equip(s) -%}
+{% set m = {'operando':'b-good','reserva':'b-blue','manutencao':'b-warn','falha':'b-crit','desativado':'b-gray'} %}
+<span class="badge {{ m.get(s,'b-gray') }}"><span class="dot"></span>{{ D.STATUS_EQUIP.get(s, s) }}</span>
+{%- endmacro %}
+
+{% macro situacao(s) -%}
+{% set m = {'operando':'b-good','ativacao':'b-blue','manutencao':'b-warn','desativado':'b-gray'} %}
+<span class="badge {{ m.get(s,'b-gray') }}"><span class="dot"></span>{{ D.SITUACAO_ABRIGO.get(s, s) }}</span>
+{%- endmacro %}
+
+{% macro options(mapa, atual, vazio=None) -%}
+{% if vazio is not none %}<option value="">{{ vazio }}</option>{% endif %}
+{% for k, v in mapa.items() %}<option value="{{ k }}" {% if atual is not none and k|string == atual|string %}selected{% endif %}>{{ v }}</option>{% endfor %}
+{%- endmacro %}
+
+{% macro options_rows(rows, atual, vazio=None, label='nome') -%}
+{% if vazio is not none %}<option value="">{{ vazio }}</option>{% endif %}
+{% for r in rows %}<option value="{{ r.id }}" {% if atual is not none and r.id|string == atual|string %}selected{% endif %}>{{ r[label] }}</option>{% endfor %}
+{%- endmacro %}
+
+{% macro empty(msg, ic='info') -%}
+<div class="empty">{{ icon(ic) }}<div>{{ msg }}</div></div>
+{%- endmacro %}
+
+{% macro paginacao(pag) -%}
+{% if pag.paginas > 1 or pag.total > 0 %}
+<div class="pagination">
+  <span>{{ pag.total }} registro{{ 's' if pag.total != 1 }}{% if pag.paginas > 1 %} · página {{ pag.pagina }} de {{ pag.paginas }}{% endif %}</span>
+  {% if pag.paginas > 1 %}
+  <div class="pages">
+    <a class="btn sm {{ 'disabled' if pag.pagina == 1 }}" {% if pag.pagina > 1 %}href="{{ pag.url(pag.pagina - 1) }}"{% else %}disabled{% endif %}>Anterior</a>
+    <a class="btn sm" {% if pag.pagina < pag.paginas %}href="{{ pag.url(pag.pagina + 1) }}"{% else %}disabled{% endif %}>Próxima</a>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro btn_excluir(url, msg) -%}
+<form class="inline" method="post" action="{{ url }}" data-confirm="{{ msg }}">{{ csrf() }}
+  <button class="btn danger">{{ icon('trash','sm') }}Excluir</button>
+</form>
+{%- endmacro %}

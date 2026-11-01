@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, options %}
+{% block title %}{{ 'Editar' if a.id else 'Novo' }} abrigo{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles">
+  <div class="eyebrow"><a href="{{ url_for('abrigos.lista') }}">Abrigos</a> {{ icon('chev','sm') }} {{ a.nome if a.id else 'Novo' }}</div>
+  <h1>{{ 'Editar abrigo' if a.id else 'Novo abrigo' }}</h1></div></div>
+<form class="card" method="post">{{ csrf() }}
+  <div class="card-b"><div class="form-grid">
+    <div class="section-title">Identificação</div>
+    <div class="col-6"><label class="req">Nome</label><input name="nome" value="{{ a.nome or '' }}" required></div>
+    <div class="col-3"><label>Código</label><input name="codigo" value="{{ a.codigo or '' }}" placeholder="ex.: FG"></div>
+    <div class="col-3"><label>Ordem de importância</label><input type="number" name="prioridade" min="1" max="99" value="{{ a.prioridade or 99 }}"><div class="help">1 = mais importante</div></div>
+    <div class="col-4"><label>Tipo</label><select name="tipo">{% for t in D.TIPOS_ABRIGO %}<option {{ 'selected' if a.tipo == t }}>{{ t }}</option>{% endfor %}</select></div>
+    <div class="col-4"><label>Situação</label><select name="situacao">{{ options(D.SITUACAO_ABRIGO, a.situacao) }}</select></div>
+    <div class="col-4"><label>Região</label><input name="regiao" value="{{ a.regiao or '' }}" placeholder="ex.: Região Serrana"></div>
+    <div class="section-title">Localização</div>
+    <div class="col-4"><label>Cidade</label><input name="cidade" value="{{ a.cidade or '' }}"></div>
+    <div class="col-8"><label>Endereço / acesso</label><input name="endereco" value="{{ a.endereco or '' }}"></div>
+    <div class="col-3"><label>Latitude</label><input name="latitude" value="{{ a.latitude if a.latitude is not none else '' }}" placeholder="-20.3069"></div>
+    <div class="col-3"><label>Longitude</label><input name="longitude" value="{{ a.longitude if a.longitude is not none else '' }}" placeholder="-40.3381"></div>
+    <div class="col-6 help" style="align-self:end">Use graus decimais (Google Maps → clique com o botão direito no ponto → copie as coordenadas).</div>
+    <div class="section-title">Operação</div>
+    <div class="col-4"><label>UC de energia / concessionária</label><input name="uc_energia" value="{{ a.uc_energia or '' }}"></div>
+    <div class="col-8"><label>Contatos (caseiro, proprietário, vizinho)</label><input name="contato" value="{{ a.contato or '' }}"></div>
+    <div class="col-12"><label>Instruções de acesso</label><textarea name="acesso" rows="3" placeholder="Chaves, cadeados, horários, estrada, 4x4…">{{ a.acesso or '' }}</textarea></div>
+    <div class="col-12"><label>Observações</label><textarea name="observacoes" rows="3">{{ a.observacoes or '' }}</textarea></div>
+  </div>
+  <div class="form-actions">
+    <a class="btn ghost" href="{{ url_for('abrigos.detalhe', aid=a.id) if a.id else url_for('abrigos.lista') }}">Cancelar</a>
+    <button class="btn primary">{{ icon('check','sm') }}Salvar</button>
+  </div></div>
+</form>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, empty %}
+{% block title %}API{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles"><h1>API de integração</h1>
+  <div class="sub">Permite que o Painel Tx, o Zabbix ou scripts consultem dados e abram OS automaticamente. O token herda o perfil do usuário escolhido.</div></div></div>
+{% if novo %}
+<div class="card" style="border-color:var(--good);margin-bottom:16px"><div class="card-b">
+  <b>Token criado.</b> Copie agora — ele não será exibido novamente.
+  <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><code id="tok" class="mono" style="flex:1;padding:9px 12px;background:var(--surface-2);border-radius:8px;border:1px solid var(--border-strong);word-break:break-all">{{ novo }}</code>
+    <button class="btn" data-copy="#tok">Copiar</button></div>
+</div></div>
+{% endif %}
+<div class="grid g-main">
+  <div class="card"><div class="card-h"><h2>{{ icon('api') }}Tokens ativos</h2></div>
+    {% if rows %}<div class="table-wrap"><table class="table"><thead><tr><th>Nome</th><th>Prefixo</th><th>Usuário</th><th>Criado</th><th>Último uso</th><th></th></tr></thead><tbody>
+      {% for t in rows %}<tr><td class="title-cell">{{ t.nome }}</td><td class="mono">{{ t.prefixo }}…</td><td>{{ t.usuario }} <span class="muted">({{ D.ROLES[t.role] }})</span></td>
+        <td class="muted">{{ t.created_at|data }}</td><td class="muted">{{ t.ultimo_uso|datahora }}</td>
+        <td class="right"><form class="inline" method="post" action="{{ url_for('admin.token_revogar', tid=t.id) }}" data-confirm="Revogar o token {{ t.nome }}?">{{ csrf() }}<button class="btn sm danger">Revogar</button></form></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}{{ empty('Nenhum token criado.') }}{% endif %}
+  </div>
+  <div class="card"><div class="card-h"><h2>{{ icon('plus') }}Novo token</h2></div>
+    <form class="card-b" method="post">{{ csrf() }}
+      <div class="form-grid">
+        <div class="col-12"><label>Nome da integração</label><input name="nome" placeholder="ex.: Painel Tx — alarmes" required></div>
+        <div class="col-12"><label>Usuário (permissões)</label><select name="user_id">{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id == g.user.id }}>{{ u.nome }} — {{ D.ROLES[u.role] }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-actions"><button class="btn primary">Gerar token</button></div>
+    </form>
+  </div>
+</div>
+<div class="card" style="margin-top:16px"><div class="card-h"><h2>{{ icon('info') }}Exemplos</h2></div>
+<div class="card-b"><pre class="mono" style="white-space:pre-wrap;margin:0;font-size:12.5px;color:var(--text-2)"># Consultar OS em aberto
+curl -k -H "Authorization: Bearer SEU_TOKEN" {{ request.host_url }}api/v1/os?status=abertas
+
+# Abrir uma corretiva a partir de um alarme (ex.: Painel Tx)
+curl -k -X POST -H "Authorization: Bearer SEU_TOKEN" -H "Content-Type: application/json" \
+  -d '{"titulo":"Alarme de VSWR alto","abrigo":"Fonte Grande","prioridade":"alta","descricao":"Disparado pelo Painel Tx"}' \
+  {{ request.host_url }}api/v1/os
+
+# Outros endpoints: GET /api/v1/status · /api/v1/abrigos · /api/v1/equipamentos?abrigo=ID
+# Saúde (sem token): GET /saude</pre></div></div>
+{% endblock %}

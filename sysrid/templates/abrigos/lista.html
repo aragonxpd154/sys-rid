@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, situacao, empty %}
+{% block title %}Abrigos{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles"><h1>Abrigos</h1><div class="sub">Postos de transmissão, RTVs, PDBs e sede — em ordem de importância.</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('abrigos.lista', q=q, formato='csv') }}">{{ icon('csv','sm') }}Exportar</a>
+    {% if pode('cadastros.editar') %}<a class="btn primary" href="{{ url_for('abrigos.novo') }}">{{ icon('plus','sm') }}Novo abrigo</a>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <form class="filters" method="get">
+    <div class="f grow"><label>Buscar</label><input name="q" value="{{ q }}" placeholder="Nome, cidade, código, região…"></div>
+    <button class="btn">{{ icon('filter','sm') }}Filtrar</button>
+  </form>
+  {% if abrigos %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th class="num">#</th><th>Abrigo</th><th>Tipo</th><th>Cidade / região</th><th>Situação</th><th class="num">Equipamentos</th><th class="num">OS em aberto</th></tr></thead>
+    <tbody>
+    {% for a in abrigos %}
+      <tr class="clickable" data-href="{{ url_for('abrigos.detalhe', aid=a.id) }}">
+        <td class="num mono muted">{{ a.prioridade if a.prioridade < 99 else '—' }}</td>
+        <td class="title-cell"><a href="{{ url_for('abrigos.detalhe', aid=a.id) }}" style="color:inherit">{{ a.nome }}</a>{% if a.codigo %}<small class="mono">{{ a.codigo }}</small>{% endif %}</td>
+        <td><span class="tag">{{ a.tipo }}</span></td>
+        <td>{{ a.cidade or '—' }}<div class="muted" style="font-size:12px">{{ a.regiao or '' }}</div></td>
+        <td>{{ situacao(a.situacao) }}</td>
+        <td class="num">{{ a.n_equip }}</td>
+        <td class="num">{% if a.n_os %}<span class="badge {{ 'b-crit' if a.tem_critica else 'b-blue' }}">{{ a.n_os }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}{{ empty('Nenhum abrigo cadastrado.', 'abrigo') }}{% endif %}
+</div>
+{% endblock %}

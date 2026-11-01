@@ -1,0 +1,9 @@
+[Unit]
+Description=SYS-RID - executa a rotina diaria as 06:40
+
+[Timer]
+OnCalendar=*-*-* 06:40:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

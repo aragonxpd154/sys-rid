@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, options, options_rows %}
+{% block title %}{{ o.numero if o.id else ('Nova OS' if completo else 'Registrar demanda') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles">
+  <div class="eyebrow"><a href="{{ url_for('ordens.lista') }}">Ordens de serviço</a> {{ icon('chev','sm') }} {{ o.numero if o.id else 'Nova' }}</div>
+  <h1>{% if o.id %}Editar {{ o.numero }}{% elif completo %}Nova ordem de serviço{% else %}Registrar demanda não programada{% endif %}</h1>
+  {% if not completo and not o.id %}<div class="sub">Você ficará como executor desta demanda.</div>{% endif %}
+</div></div>
+<form class="card" method="post">{{ csrf() }}
+  <div class="card-b"><div class="form-grid">
+    <div class="section-title">Serviço</div>
+    <div class="col-12"><label class="req">Título</label><input name="titulo" value="{{ o.titulo or '' }}" required maxlength="200" placeholder="ex.: Alarme de VSWR no transmissor do canal 22"></div>
+    <div class="col-3"><label>Tipo</label><select name="tipo">{{ options(D.TIPOS_OS, o.tipo) }}</select></div>
+    <div class="col-3"><label>Origem</label><select name="origem" {{ 'disabled' if not completo }}>{{ options(D.ORIGENS_OS, o.origem) }}</select></div>
+    <div class="col-3"><label>Prioridade</label><select name="prioridade">{{ options(D.PRIORIDADES, o.prioridade) }}</select></div>
+    <div class="col-3"><label>Data prevista</label><input type="date" name="previsto_para" value="{{ o.previsto_para or '' }}"></div>
+    <div class="col-6"><label>Abrigo</label><select name="abrigo_id" id="abrigo_id" data-abrigo-select="#equipamento_id">{{ options_rows(abrigos, o.abrigo_id, '— selecione —') }}</select></div>
+    <div class="col-6"><label>Equipamento</label><select name="equipamento_id" id="equipamento_id">
+      <option value="">— nenhum / abrigo todo —</option>
+      {% for e in equipamentos %}<option value="{{ e.id }}" data-abrigo="{{ e.abrigo_id or '' }}" {{ 'selected' if o.equipamento_id|string == e.id|string }}>{{ e.nome }}</option>{% endfor %}
+    </select></div>
+    <div class="col-12"><label>Descrição do problema / serviço</label><textarea name="descricao" rows="4" placeholder="O que aconteceu, alarmes, leituras, o que precisa ser feito…">{{ o.descricao or '' }}</textarea></div>
+    <div class="col-12"><label>Checklist / procedimento</label><textarea name="checklist" rows="3" placeholder="- Item 1&#10;- Item 2">{{ o.checklist or '' }}</textarea></div>
+
+    <div class="section-title">Pessoas</div>
+    <div class="col-4"><label>Solicitante</label><input name="solicitante" value="{{ o.solicitante or '' }}" placeholder="Nome / setor"></div>
+    <div class="col-4"><label>Contato do solicitante</label><input name="solicitante_contato" value="{{ o.solicitante_contato or '' }}" placeholder="Ramal, celular, e-mail"></div>
+    <div class="col-4"><label>Executor responsável</label>
+      <select name="executor_id" {{ 'disabled' if not completo }}>{{ options_rows(usuarios, o.executor_id, '— a definir —') }}</select></div>
+    <div class="col-12"><label>Equipe / apoio</label><input name="equipe" value="{{ o.equipe or '' }}" placeholder="Outros técnicos, terceiros, motorista…"></div>
+
+    {% if o.id and o.status == 'concluida' %}
+    <div class="section-title">Conclusão</div>
+    <div class="col-9"><label>Relatório final</label><textarea name="relatorio" rows="4">{{ o.relatorio or '' }}</textarea></div>
+    <div class="col-3"><label>Horas trabalhadas</label><input name="horas_trabalhadas" value="{{ o.horas_trabalhadas or '' }}" inputmode="decimal"></div>
+    {% endif %}
+
+    {% if not o.id %}
+    <div class="col-12"><label class="check"><input type="checkbox" id="ja_concluida" name="ja_concluida" value="1"> Serviço já executado — registrar como concluído</label></div>
+    <div class="col-12" id="bloco-conclusao" hidden><div class="form-grid">
+      <div class="col-3"><label>Início</label><input type="datetime-local" name="iniciado_em"></div>
+      <div class="col-3"><label>Término</label><input type="datetime-local" name="concluido_em"></div>
+      <div class="col-3"><label>Horas trabalhadas</label><input name="horas_trabalhadas" inputmode="decimal" placeholder="ex.: 2,5"></div>
+      <div class="col-12"><label>Relatório do que foi feito</label><textarea name="relatorio" rows="3"></textarea></div>
+    </div></div>
+    {% endif %}
+  </div>
+  <div class="form-actions">
+    <a class="btn ghost" href="{{ url_for('ordens.detalhe', oid=o.id) if o.id else url_for('ordens.lista') }}">Cancelar</a>
+    <button class="btn primary">{{ icon('check','sm') }}{{ 'Salvar' if o.id else 'Abrir OS' }}</button>
+  </div></div>
+</form>
+{% endblock %}

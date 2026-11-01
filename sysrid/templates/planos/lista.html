@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, prioridade, empty %}
+{% block title %}Preventivas{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles"><h1>Planos de manutenção</h1>
+    <div class="sub">Preventivas, preditivas e inspeções recorrentes. As OS são geradas automaticamente todos os dias dentro da janela de antecedência.</div></div>
+  <div class="actions">
+    {% if pode('planos.editar') %}
+    <form class="inline" method="post" action="{{ url_for('planos.gerar') }}">{{ csrf() }}<button class="btn">{{ icon('refresh','sm') }}Gerar OS agora</button></form>
+    <a class="btn primary" href="{{ url_for('planos.novo') }}">{{ icon('plus','sm') }}Novo plano</a>{% endif %}
+  </div>
+</div>
+<div class="card">
+  {% if planos %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Plano</th><th>Abrigo / equipamento</th><th>Periodicidade</th><th>Responsável</th><th>Prioridade</th><th>Última</th><th>Próxima</th><th>OS em aberto</th><th></th></tr></thead>
+    <tbody>
+    {% for p in planos %}
+      <tr style="{{ 'opacity:.55' if not p.ativo }}">
+        <td class="title-cell">{{ p.titulo }}<small>{{ D.TIPOS_OS[p.tipo] }}{% if not p.ativo %} · inativo{% endif %}</small></td>
+        <td>{{ p.abrigo or '—' }}{% if p.equipamento %}<div class="muted" style="font-size:12px">{{ p.equipamento }}</div>{% endif %}</td>
+        <td class="nowrap">a cada {{ p.periodicidade_dias }} dias</td>
+        <td>{{ p.responsavel or '—' }}</td>
+        <td>{{ prioridade(p.prioridade) }}</td>
+        <td class="muted nowrap">{{ p.ultima|data }}</td>
+        <td class="nowrap {{ 'late' if p.ativo and p.proxima_data < hoje }}">{{ p.proxima_data|data }}</td>
+        <td>{% if p.os_aberta %}<a class="os-num" href="{{ url_for('ordens.detalhe', oid=p.os_aberta_id) }}">{{ p.os_aberta }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="right">{% if pode('planos.editar') %}<a class="btn sm ghost icon-only" href="{{ url_for('planos.editar', pid=p.id) }}" title="Editar">{{ icon('edit','sm') }}</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}{{ empty('Nenhum plano cadastrado. Crie planos para gerar as preventivas automaticamente.', 'prev') }}{% endif %}
+</div>
+{% endblock %}

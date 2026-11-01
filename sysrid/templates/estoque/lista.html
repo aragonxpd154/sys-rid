@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, empty, paginacao, options, options_rows %}
+{% block title %}Estoque{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles"><h1>Estoque</h1><div class="sub">Peças de reposição, sobressalentes, ferramentas e consumíveis.</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('estoque.lista', formato='csv', **fl) }}">{{ icon('csv','sm') }}Exportar</a>
+    {% if pode('cadastros.editar') %}<a class="btn primary" href="{{ url_for('estoque.novo') }}">{{ icon('plus','sm') }}Novo item</a>{% endif %}
+  </div>
+</div>
+<div class="kpis">
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('estoque','sm') }}</span>Itens cadastrados</div><div class="value">{{ resumo.itens }}</div></div>
+  <div class="card kpi {{ 'is-crit' if resumo.baixo }}"><div class="label"><span class="ic">{{ icon('alert','sm') }}</span>Abaixo do mínimo</div><div class="value">{{ resumo.baixo }}</div>
+    <a class="stretch" href="{{ url_for('estoque.lista', baixo=1) }}" aria-label="Filtrar abaixo do mínimo"></a></div>
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('dollar','sm') }}</span>Valor em estoque</div><div class="value" style="font-size:24px">{{ resumo.valor|moeda }}</div></div>
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('activity','sm') }}</span>Movimentações (30 dias)</div><div class="value">{{ resumo.mov30 }}</div></div>
+</div>
+<div class="card">
+  <form class="filters" method="get">
+    <div class="f grow"><label>Buscar</label><input name="q" value="{{ fl.q }}" placeholder="Nome, código, local…"></div>
+    <div class="f"><label>Categoria</label><select name="categoria">{{ options(D.CATEGORIAS_ESTOQUE, fl.categoria, 'Todas') }}</select></div>
+    <div class="f"><label>Abrigo</label><select name="abrigo">{{ options_rows(abrigos, fl.abrigo, 'Todos') }}</select></div>
+    <div class="f" style="min-width:auto;align-self:center;padding-top:16px"><label class="check"><input type="checkbox" name="baixo" value="1" {{ 'checked' if fl.baixo }}> Só abaixo do mínimo</label></div>
+    <button class="btn">{{ icon('filter','sm') }}Filtrar</button>
+  </form>
+  {% if itens %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Código</th><th>Item</th><th>Categoria</th><th>Local</th><th style="width:200px">Saldo / mínimo</th><th class="num">Custo unit.</th></tr></thead>
+    <tbody>
+    {% for i in itens %}
+      {% set baixo = i.minimo > 0 and i.quantidade < i.minimo %}
+      <tr class="clickable" data-href="{{ url_for('estoque.detalhe', iid=i.id) }}">
+        <td class="mono">{{ i.codigo or '—' }}</td>
+        <td class="title-cell"><a href="{{ url_for('estoque.detalhe', iid=i.id) }}" style="color:inherit">{{ i.nome }}</a>{% if baixo %}<small class="late">Repor</small>{% endif %}</td>
+        <td>{{ D.CATEGORIAS_ESTOQUE.get(i.categoria) }}</td>
+        <td>{{ i.local or '' }}{% if i.abrigo %}<div class="muted" style="font-size:12px">{{ i.abrigo }}</div>{% endif %}</td>
+        <td><div style="display:flex;justify-content:space-between;font-size:12.5px" class="mono"><span class="{{ 'late' if baixo }}">{{ i.quantidade|num(2 if i.quantidade % 1 else 0) }} {{ i.unidade }}</span><span class="muted">mín. {{ i.minimo|num(2 if i.minimo % 1 else 0) }}</span></div>
+          {% if i.minimo > 0 %}<div class="meter {{ 'low' if baixo }}" style="margin-top:5px"><span style="width:{{ [100, (i.quantidade / (i.minimo * 2) * 100)|round]|min }}%"></span></div>{% endif %}</td>
+        <td class="num mono">{{ i.custo_unitario|moeda if i.custo_unitario else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ paginacao(pag) }}
+  {% else %}{{ empty('Nenhum item encontrado.', 'estoque') }}{% endif %}
+</div>
+{% endblock %}

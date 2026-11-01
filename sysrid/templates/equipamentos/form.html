@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, options, options_rows %}
+{% block title %}{{ 'Editar' if e.id else 'Novo' }} equipamento{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles">
+  <div class="eyebrow"><a href="{{ url_for('equipamentos.lista') }}">Equipamentos</a> {{ icon('chev','sm') }} {{ e.nome if e.id else 'Novo' }}</div>
+  <h1>{{ 'Editar equipamento' if e.id else 'Novo equipamento' }}</h1></div></div>
+<form class="card" method="post">{{ csrf() }}
+  <div class="card-b"><div class="form-grid">
+    <div class="section-title">Identificação</div>
+    <div class="col-6"><label class="req">Nome</label><input name="nome" value="{{ e.nome or '' }}" required placeholder="ex.: Transmissor principal canal 22"></div>
+    <div class="col-3"><label>Categoria</label><select name="categoria">
+      {% for k, v in D.CATEGORIAS_EQUIP.items() %}<option value="{{ k }}" {{ 'selected' if e.categoria == k }}>{{ k }} — {{ v }}</option>{% endfor %}</select></div>
+    <div class="col-3"><label>Status</label><select name="status">{{ options(D.STATUS_EQUIP, e.status) }}</select></div>
+    <div class="col-6"><label>Abrigo</label><select name="abrigo_id">{{ options_rows(abrigos, e.abrigo_id, '— sem abrigo —') }}</select></div>
+    <div class="col-3"><label>Fabricante</label><input name="fabricante" value="{{ e.fabricante or '' }}"></div>
+    <div class="col-3"><label>Modelo</label><input name="modelo" value="{{ e.modelo or '' }}"></div>
+    <div class="col-4"><label>Nº de série</label><input name="numero_serie" value="{{ e.numero_serie or '' }}"></div>
+    <div class="col-4"><label>Patrimônio</label><input name="patrimonio" value="{{ e.patrimonio or '' }}"></div>
+    <div class="col-4"><label>Versão de firmware</label><input name="firmware" value="{{ e.firmware or '' }}"></div>
+    <div class="section-title">Dados técnicos</div>
+    <div class="col-3"><label>Canal</label><input name="canal" value="{{ e.canal or '' }}" placeholder="ex.: 22 (521,142857 MHz)"></div>
+    <div class="col-3"><label>Frequência</label><input name="frequencia" value="{{ e.frequencia or '' }}" placeholder="ex.: 97,1 MHz"></div>
+    <div class="col-3"><label>Potência</label><input name="potencia" value="{{ e.potencia or '' }}" placeholder="ex.: 2,5 kW"></div>
+    <div class="col-3"><label>Endereço IP</label><input name="ip" value="{{ e.ip or '' }}" class="mono"></div>
+    <div class="col-3"><label>Data de instalação</label><input type="date" name="data_instalacao" value="{{ e.data_instalacao or '' }}"></div>
+    <div class="col-3"><label>Garantia até</label><input type="date" name="garantia_ate" value="{{ e.garantia_ate or '' }}"></div>
+    <div class="col-12"><label>Observações</label><textarea name="observacoes" rows="3">{{ e.observacoes or '' }}</textarea></div>
+  </div>
+  <div class="form-actions">
+    <a class="btn ghost" href="{{ url_for('equipamentos.detalhe', eid=e.id) if e.id else url_for('equipamentos.lista') }}">Cancelar</a>
+    <button class="btn primary">{{ icon('check','sm') }}Salvar</button>
+  </div></div>
+</form>
+{% endblock %}

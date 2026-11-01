@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_equip, empty, paginacao, options, options_rows %}
+{% block title %}Equipamentos{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles"><h1>Equipamentos</h1><div class="sub">Inventário de ativos por abrigo — transmissores, enlaces, energia, climatização e rede.</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('equipamentos.lista', formato='csv', **filtros) }}">{{ icon('csv','sm') }}Exportar</a>
+    {% if pode('cadastros.editar') %}<a class="btn primary" href="{{ url_for('equipamentos.novo') }}">{{ icon('plus','sm') }}Novo equipamento</a>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <form class="filters" method="get">
+    <div class="f grow"><label>Buscar</label><input name="q" value="{{ filtros.q }}" placeholder="Nome, modelo, nº de série, patrimônio, IP, canal…"></div>
+    <div class="f"><label>Abrigo</label><select name="abrigo">{{ options_rows(abrigos, filtros.abrigo, 'Todos') }}</select></div>
+    <div class="f"><label>Categoria</label><select name="categoria">{{ options(D.CATEGORIAS_EQUIP, filtros.categoria, 'Todas') }}</select></div>
+    <div class="f"><label>Status</label><select name="status">{{ options(D.STATUS_EQUIP, filtros.status, 'Todos') }}</select></div>
+    <button class="btn">{{ icon('filter','sm') }}Filtrar</button>
+    {% if filtros.values()|select|list %}<a class="btn ghost" href="{{ url_for('equipamentos.lista') }}">Limpar</a>{% endif %}
+  </form>
+  {% if equipamentos %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Equipamento</th><th>Cat.</th><th>Abrigo</th><th>Fabricante / modelo</th><th>Nº série</th><th>Patrimônio</th><th>Firmware</th><th>IP</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for e in equipamentos %}
+      <tr class="clickable" data-href="{{ url_for('equipamentos.detalhe', eid=e.id) }}">
+        <td class="title-cell"><a href="{{ url_for('equipamentos.detalhe', eid=e.id) }}" style="color:inherit">{{ e.nome }}</a>{% if e.canal or e.frequencia or e.potencia %}<small>{{ ['Canal ' ~ e.canal if e.canal, e.frequencia, e.potencia]|select|join(' · ') }}</small>{% endif %}</td>
+        <td><span class="tag" title="{{ D.CATEGORIAS_EQUIP.get(e.categoria) }}">{{ e.categoria }}</span></td>
+        <td>{{ e.abrigo or '—' }}</td>
+        <td>{{ e.fabricante or '' }} <span class="t2">{{ e.modelo or '' }}</span></td>
+        <td class="mono">{{ e.numero_serie or '—' }}</td>
+        <td class="mono">{{ e.patrimonio or '—' }}</td>
+        <td class="mono">{{ e.firmware or '—' }}</td>
+        <td class="mono">{{ e.ip or '—' }}</td>
+        <td>{{ status_equip(e.status) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ paginacao(pag) }}
+  {% else %}{{ empty('Nenhum equipamento encontrado.', 'equip') }}{% endif %}
+</div>
+{% endblock %}

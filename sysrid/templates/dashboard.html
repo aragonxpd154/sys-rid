@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_os, prioridade, empty %}
+{% block title %}Painel{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">{{ cfg.ORG_NOME }} · {{ cfg.ORG_SETOR }}</div>
+    <h1>Painel da Transmissão</h1>
+    <div class="sub">Visão geral das ordens de serviço, preventivas e ativos dos abrigos.</div>
+  </div>
+  <div class="actions">
+    {% if pode('os.criar') or pode('os.criar_nao_programada') %}
+    <a class="btn primary" href="{{ url_for('ordens.nova') }}">{{ icon('plus','sm') }}Nova OS</a>
+    {% endif %}
+    <a class="btn" href="{{ url_for('relatorios.index') }}">{{ icon('rel','sm') }}Relatórios</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('os','sm') }}</span>OS em aberto</div>
+    <div class="value">{{ k.abertas }}</div><div class="hint">{{ k.criticas }} de prioridade alta ou crítica</div>
+    <a class="stretch" href="{{ url_for('ordens.lista', vista='abertas') }}" aria-label="Ver OS em aberto"></a></div>
+  <div class="card kpi {{ 'is-crit' if k.atrasadas }}"><div class="label"><span class="ic">{{ icon('clock','sm') }}</span>OS atrasadas</div>
+    <div class="value">{{ k.atrasadas }}</div><div class="hint">Data prevista já passou</div>
+    <a class="stretch" href="{{ url_for('ordens.lista', vista='atrasadas') }}" aria-label="Ver OS atrasadas"></a></div>
+  <div class="card kpi is-good"><div class="label"><span class="ic">{{ icon('check','sm') }}</span>Concluídas em 30 dias</div>
+    <div class="value">{{ k.concluidas30 }}</div><div class="hint">Corretivas, preventivas e demandas</div>
+    <a class="stretch" href="{{ url_for('ordens.lista', vista='concluidas') }}" aria-label="Ver concluídas"></a></div>
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('prev','sm') }}</span>Preventivas na semana</div>
+    <div class="value">{{ k.preventivas7 }}</div><div class="hint">Em aberto com vencimento em até 7 dias</div>
+    <a class="stretch" href="{{ url_for('ordens.lista', tipo='preventiva', vista='abertas') }}" aria-label="Ver preventivas"></a></div>
+  <div class="card kpi {{ 'is-warn' if k.equip_falha }}"><div class="label"><span class="ic">{{ icon('equip','sm') }}</span>Equipamentos</div>
+    <div class="value">{{ k.equipamentos }}</div><div class="hint">{{ k.equip_falha }} em falha ou manutenção · {{ k.abrigos }} abrigos</div>
+    <a class="stretch" href="{{ url_for('equipamentos.lista') }}" aria-label="Ver equipamentos"></a></div>
+  <div class="card kpi {{ 'is-crit' if k.estoque_baixo }}"><div class="label"><span class="ic">{{ icon('estoque','sm') }}</span>Estoque abaixo do mínimo</div>
+    <div class="value">{{ k.estoque_baixo }}</div><div class="hint">Itens para repor</div>
+    <a class="stretch" href="{{ url_for('estoque.lista', baixo=1) }}" aria-label="Ver estoque baixo"></a></div>
+</div>
+
+<div class="grid g-main">
+  <div class="card">
+    <div class="card-h"><h2>{{ icon('map') }}Mapa dos abrigos</h2><div class="spacer"></div>
+      <div class="legend">
+        <span><i style="background:var(--good)"></i>Sem OS</span><span><i style="background:var(--accent)"></i>OS em aberto</span>
+        <span><i style="background:var(--serious)"></i>Prioridade alta</span><span><i style="background:var(--critical)"></i>Crítica</span>
+      </div>
+    </div>
+    <div style="position:relative"><div id="mapa" class="map"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>{{ icon('alert') }}Prioridades em aberto</h2><div class="spacer"></div><a class="link" href="{{ url_for('ordens.lista') }}">Ver todas</a></div>
+    {% if proximas %}
+    <ul class="list">
+      {% for o in proximas %}
+      <li>
+        <div class="grow"><b><a href="{{ url_for('ordens.detalhe', oid=o.id) }}" style="color:inherit">{{ o.titulo }}</a></b>
+          <small><span class="mono">{{ o.numero }}</span> · {{ o.abrigo or 'Sem abrigo' }}{% if o.previsto_para %} · prevista {{ o.previsto_para|data }}{% endif %}{% if o.executor %} · {{ o.executor }}{% endif %}</small></div>
+        {{ prioridade(o.prioridade) }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}{{ empty('Nenhuma OS em aberto. Tudo em dia!', 'check') }}{% endif %}
+  </div>
+</div>
+
+<div class="grid g-main" style="margin-top:16px">
+  <div class="card">
+    <div class="card-h"><h2>{{ icon('rel') }}OS abertas por mês e tipo</h2><div class="spacer"></div><span class="muted" style="font-size:12px">últimos 6 meses</span></div>
+    <div class="card-b">
+      <div class="chart-legend" id="leg-mes"></div>
+      <div class="chart-box"><canvas id="g-mes" aria-label="Gráfico de OS por mês e tipo" role="img"></canvas></div>
+      <details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-size:12.5px">Ver tabela</summary>
+        <div class="table-wrap"><table class="table compact" style="margin-top:8px"><thead><tr><th>Tipo</th>{% for l in grafico_mes.labels %}<th class="num">{{ l }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for s in grafico_mes.series %}<tr><td>{{ s.label }}</td>{% for v in s.data %}<td class="num">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+      </details>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>{{ icon('abrigo') }}OS em aberto por abrigo</h2></div>
+    <div class="card-b">
+      {% if por_abrigo %}<div class="chart-box sm"><canvas id="g-abrigo" role="img" aria-label="OS em aberto por abrigo"></canvas></div>
+      {% else %}{{ empty('Sem OS em aberto.', 'check') }}{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid g-3" style="margin-top:16px">
+  <div class="card">
+    <div class="card-h"><h2>{{ icon('clock') }}Atrasadas</h2><div class="spacer"></div><a class="link" href="{{ url_for('ordens.lista', vista='atrasadas') }}">Ver</a></div>
+    {% if atrasadas %}<ul class="list">{% for o in atrasadas %}
+      <li><div class="grow"><b><a href="{{ url_for('ordens.detalhe', oid=o.id) }}" style="color:inherit">{{ o.titulo }}</a></b>
+        <small><span class="mono">{{ o.numero }}</span> · {{ o.abrigo or '—' }}</small></div>
+        <span class="late nowrap" style="font-size:12.5px">{{ o.previsto_para|data }}</span></li>{% endfor %}</ul>
+    {% else %}{{ empty('Nenhuma OS atrasada.', 'check') }}{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>{{ icon('estoque') }}Repor estoque</h2><div class="spacer"></div><a class="link" href="{{ url_for('estoque.lista', baixo=1) }}">Ver</a></div>
+    {% if estoque %}<ul class="list">{% for i in estoque %}
+      <li><div class="grow"><b><a href="{{ url_for('estoque.detalhe', iid=i.id) }}" style="color:inherit">{{ i.nome }}</a></b>
+        <div class="meter low" style="margin-top:6px"><span style="width:{{ [100, (i.quantidade / i.minimo * 100)|round]|min }}%"></span></div></div>
+        <span class="mono nowrap" style="font-size:12.5px">{{ i.quantidade|num }}/{{ i.minimo|num }} {{ i.unidade }}</span></li>{% endfor %}</ul>
+    {% else %}{{ empty('Estoque acima do mínimo.', 'check') }}{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>{{ icon('activity') }}Atividade recente</h2></div>
+    {% if atividade %}<ul class="list">{% for e in atividade %}
+      <li><div class="grow"><b style="font-weight:500;white-space:normal"><a href="{{ url_for('ordens.detalhe', oid=e.ordem_id) }}" class="mono" style="font-size:12px">{{ e.numero }}</a> {{ e.texto|truncate(70) }}</b>
+        <small>{{ e.usuario or 'Sistema' }} · {{ e.created_at|relativo }}</small></div></li>{% endfor %}</ul>
+    {% else %}{{ empty('Sem atividade ainda.') }}{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_vendor %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const mes = {{ grafico_mes|tojson }};
+  const cores = {corretiva:"--s1", preventiva:"--s2", preditiva:"--s3", inspecao:"--s4", externa:"--s5"};
+  mes.series.forEach(s => s.color = cores[s.key]);
+  const leg = document.getElementById("leg-mes");
+  leg.innerHTML = mes.series.map(s => `<span><i style="background:var(${s.color})"></i>${s.label}</span>`).join("");
+  SR.bar(document.getElementById("g-mes"), mes, {stacked: true});
+  const ab = {{ por_abrigo|tojson }};
+  const c = document.getElementById("g-abrigo");
+  if (c) SR.bar(c, {labels: ab.map(a => a.nome), series: [{label: "OS em aberto", data: ab.map(a => a.n), color: "--s1"}]}, {horizontal: true});
+  SR.map(document.getElementById("mapa"), {{ mapa|tojson }}, {tiles: {{ cfg.TILE_URL|tojson }}, centro: {{ cfg.MAPA_CENTRO|tojson }}, label: true});
+})();
+</script>
+{% endblock %}

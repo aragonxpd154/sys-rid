@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, options, options_rows, btn_excluir %}
+{% block title %}{{ 'Editar' if p.id else 'Novo' }} plano{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles">
+  <div class="eyebrow"><a href="{{ url_for('planos.lista') }}">Preventivas</a> {{ icon('chev','sm') }} {{ p.titulo if p.id else 'Novo' }}</div>
+  <h1>{{ 'Editar plano' if p.id else 'Novo plano de manutenção' }}</h1></div>
+  {% if p.id and pode('excluir') %}<div class="actions">{{ btn_excluir(url_for('planos.excluir', pid=p.id), 'Excluir este plano?') }}</div>{% endif %}
+</div>
+<form class="card" method="post">{{ csrf() }}
+  <div class="card-b"><div class="form-grid">
+    <div class="col-8"><label class="req">Título</label><input name="titulo" value="{{ p.titulo or '' }}" required placeholder="ex.: Preventiva mensal do transmissor principal"></div>
+    <div class="col-4"><label>Tipo</label><select name="tipo">
+      {% for k in ('preventiva','preditiva','inspecao') %}<option value="{{ k }}" {{ 'selected' if p.tipo == k }}>{{ D.TIPOS_OS[k] }}</option>{% endfor %}</select></div>
+    <div class="col-6"><label>Abrigo</label><select name="abrigo_id" data-abrigo-select="#equipamento_id">{{ options_rows(abrigos, p.abrigo_id, '— selecione —') }}</select></div>
+    <div class="col-6"><label>Equipamento (opcional)</label><select name="equipamento_id" id="equipamento_id"><option value="">— abrigo todo —</option>
+      {% for e in equipamentos %}<option value="{{ e.id }}" data-abrigo="{{ e.abrigo_id or '' }}" {{ 'selected' if p.equipamento_id|string == e.id|string }}>{{ e.nome }}</option>{% endfor %}</select></div>
+    <div class="col-3"><label>Periodicidade (dias)</label><input type="number" min="1" name="periodicidade_dias" value="{{ p.periodicidade_dias }}">
+      <div class="help">7 semanal · 30 mensal · 90 trimestral · 180 semestral · 365 anual</div></div>
+    <div class="col-3"><label>Próxima execução</label><input type="date" name="proxima_data" value="{{ p.proxima_data }}"></div>
+    <div class="col-3"><label>Gerar OS com antecedência de (dias)</label><input type="number" min="0" name="antecedencia_dias" value="{{ p.antecedencia_dias }}"></div>
+    <div class="col-3"><label>Prioridade</label><select name="prioridade">{{ options(D.PRIORIDADES, p.prioridade) }}</select></div>
+    <div class="col-6"><label>Responsável</label><select name="responsavel_id">{{ options_rows(usuarios, p.responsavel_id, '— a definir —') }}</select></div>
+    <div class="col-6" style="align-self:end"><label class="check"><input type="checkbox" name="ativo" value="1" {{ 'checked' if p.ativo }}> Plano ativo</label></div>
+    <div class="col-12"><label>Checklist (copiado para cada OS gerada)</label><textarea name="checklist" rows="7" placeholder="- Verificar alarmes&#10;- Medir potência direta/refletida&#10;- Limpar filtros">{{ p.checklist or '' }}</textarea></div>
+  </div>
+  <div class="form-actions"><a class="btn ghost" href="{{ url_for('planos.lista') }}">Cancelar</a><button class="btn primary">{{ icon('check','sm') }}Salvar</button></div></div>
+</form>
+{% endblock %}

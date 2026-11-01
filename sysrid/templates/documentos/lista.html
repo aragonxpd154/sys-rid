@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, empty, paginacao, options, options_rows %}
+{% block title %}Manuais e documentos{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles"><h1>Manuais e documentos</h1><div class="sub">Manuais de equipamentos, ITs, laudos, projetos, fotos e notas fiscais.</div></div>
+  <div class="actions">{% if pode('docs.enviar') %}<button class="btn primary" data-open="#dlg-doc">{{ icon('upload','sm') }}Enviar documentos</button>{% endif %}</div>
+</div>
+<div class="card">
+  <form class="filters" method="get">
+    <div class="f grow"><label>Buscar</label><input name="q" value="{{ fl.q }}" placeholder="Título, arquivo, descrição, modelo…"></div>
+    <div class="f"><label>Categoria</label><select name="categoria">{{ options(D.CATEGORIAS_DOC, fl.categoria, 'Todas') }}</select></div>
+    <div class="f"><label>Abrigo</label><select name="abrigo">{{ options_rows(abrigos, fl.abrigo, 'Todos') }}</select></div>
+    <div class="f"><label>Equipamento</label><select name="equipamento">{{ options_rows(equipamentos, fl.equipamento, 'Todos') }}</select></div>
+    <button class="btn">{{ icon('filter','sm') }}Filtrar</button>
+  </form>
+  {% if docs %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Documento</th><th>Categoria</th><th>Vínculo</th><th class="num">Tamanho</th><th>Enviado</th><th></th></tr></thead>
+    <tbody>
+    {% for d in docs %}
+      <tr>
+        <td class="title-cell"><a href="{{ url_for('documentos.baixar', did=d.id, ver=1) }}" target="_blank" style="color:inherit">{{ d.titulo }}</a><small class="mono">{{ d.nome_original }}</small></td>
+        <td><span class="badge">{{ D.CATEGORIAS_DOC.get(d.categoria) }}</span></td>
+        <td>{% if d.equipamento %}<a href="{{ url_for('equipamentos.detalhe', eid=d.equipamento_id) }}">{{ d.equipamento }}</a>{% endif %}
+            {% if d.os_numero %}<a class="os-num" href="{{ url_for('ordens.detalhe', oid=d.ordem_id) }}">{{ d.os_numero }}</a>{% endif %}
+            {% if d.abrigo %}<div class="muted" style="font-size:12px">{{ d.abrigo }}</div>{% endif %}
+            {% if not (d.equipamento or d.os_numero or d.abrigo) %}<span class="muted">Geral</span>{% endif %}</td>
+        <td class="num mono">{{ d.tamanho|bytes }}</td>
+        <td class="nowrap"><span class="muted">{{ d.created_at|data }}</span><div style="font-size:12px">{{ d.autor or '' }}</div></td>
+        <td class="right nowrap">
+          <a class="btn sm ghost icon-only" href="{{ url_for('documentos.baixar', did=d.id) }}" title="Baixar">{{ icon('download','sm') }}</a>
+          {% if pode('excluir') or (pode('docs.enviar') and d.uploaded_by == g.user.id) %}
+          <form class="inline" method="post" action="{{ url_for('documentos.excluir', did=d.id) }}" data-confirm="Excluir {{ d.titulo }}?">{{ csrf() }}<button class="btn sm ghost icon-only" title="Excluir">{{ icon('trash','sm') }}</button></form>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ paginacao(pag) }}
+  {% else %}{{ empty('Nenhum documento encontrado.', 'docs') }}{% endif %}
+</div>
+
+<dialog id="dlg-doc"><div class="dlg-h"><h2>Enviar documentos</h2><button class="btn ghost icon-only sm" data-close>{{ icon('x','sm') }}</button></div>
+  <form class="card-b" method="post" action="{{ url_for('documentos.enviar') }}" enctype="multipart/form-data">{{ csrf() }}
+    <div class="form-grid">
+      <div class="col-12"><label class="req">Arquivo(s)</label><input type="file" name="arquivo" multiple required><div class="help">Limite de {{ (cfg.MAX_CONTENT_LENGTH / 1048576)|int }} MB por envio.</div></div>
+      <div class="col-8"><label>Título</label><input name="titulo" placeholder="Opcional — com vários arquivos usa o nome de cada um"></div>
+      <div class="col-4"><label>Categoria</label><select name="categoria">{{ options(D.CATEGORIAS_DOC, 'manual') }}</select></div>
+      <div class="col-6"><label>Abrigo</label><select name="abrigo_id">{{ options_rows(abrigos, None, '— nenhum —') }}</select></div>
+      <div class="col-6"><label>Equipamento</label><select name="equipamento_id">{{ options_rows(equipamentos, None, '— nenhum —') }}</select></div>
+      <div class="col-12"><label>Descrição</label><input name="descricao"></div>
+    </div>
+    <div class="form-actions"><button class="btn primary">{{ icon('upload','sm') }}Enviar</button></div>
+  </form></dialog>
+{% endblock %}

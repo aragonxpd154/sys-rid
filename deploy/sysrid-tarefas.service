@@ -1,0 +1,14 @@
+[Unit]
+Description=SYS-RID - rotina diaria (preventivas, backup, resumo Telegram)
+After=network.target
+
+[Service]
+Type=oneshot
+User=sysrid
+Group=sysrid
+WorkingDirectory=/opt/sys-rid
+EnvironmentFile=/etc/sys-rid/sysrid.env
+Environment=TZ=America/Sao_Paulo
+Environment=HOME=/var/lib/sys-rid
+UMask=0027
+ExecStart=/opt/sys-rid/venv/bin/flask --app wsgi tarefas

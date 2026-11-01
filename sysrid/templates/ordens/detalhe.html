@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, status_os, prioridade, empty, btn_excluir %}
+{% block title %}{{ o.numero }}{% endblock %}
+{% block content %}
+{% set aberta = o.status in D.STATUS_OS_ABERTOS %}
+{% set atrasada = aberta and o.previsto_para and o.previsto_para < hoje %}
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow"><a href="{{ url_for('ordens.lista') }}">Ordens de serviço</a> {{ icon('chev','sm') }} <span class="mono">{{ o.numero }}</span></div>
+    <h1>{{ o.titulo }}</h1>
+    <div class="sub" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      {{ status_os(o.status) }} {{ prioridade(o.prioridade) }}
+      <span class="badge">{{ D.TIPOS_OS[o.tipo] }}</span>
+      <span class="badge b-gray">{{ D.ORIGENS_OS[o.origem] }}</span>
+      {% if atrasada %}<span class="badge b-crit">{{ icon('clock','sm') }}Atrasada</span>{% endif %}
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('ordens.imprimir', oid=o.id) }}" target="_blank">{{ icon('print','sm') }}Imprimir</a>
+    {% if editavel %}<a class="btn" href="{{ url_for('ordens.editar', oid=o.id) }}">{{ icon('edit','sm') }}Editar</a>{% endif %}
+    {% if pode('excluir') %}{{ btn_excluir(url_for('ordens.excluir', oid=o.id), 'Excluir definitivamente a ' ~ o.numero ~ '?') }}{% endif %}
+  </div>
+</div>
+
+<div class="grid g-main">
+  <div>
+    <div class="card"><div class="card-h"><h2>{{ icon('message') }}Descrição</h2></div>
+      <div class="card-b">
+        <div class="pre">{{ o.descricao or 'Sem descrição.' }}</div>
+        {% if o.checklist %}<hr><h3 style="margin-bottom:8px">Checklist / procedimento</h3><div class="pre t2">{{ o.checklist }}</div>{% endif %}
+      </div></div>
+
+    {% if o.status == 'concluida' %}
+    <div class="card"><div class="card-h"><h2>{{ icon('check') }}Relatório de conclusão</h2><div class="spacer"></div>
+      {% if o.horas_trabalhadas %}<span class="badge">{{ o.horas_trabalhadas|num(1) }} h trabalhadas</span>{% endif %}</div>
+      <div class="card-b pre">{{ o.relatorio or '—' }}</div></div>
+    {% endif %}
+
+    <div class="card" id="custos"><div class="card-h"><h2>{{ icon('dollar') }}Custos e compras</h2><div class="spacer"></div>
+      <span class="mono t2">{{ total_custos|moeda }}</span></div>
+      {% if custos %}<div class="table-wrap"><table class="table compact"><thead><tr><th>Descrição</th><th>Categoria</th><th>NF</th><th class="num">Valor</th><th></th></tr></thead><tbody>
+        {% for c in custos %}<tr><td>{{ c.descricao }}</td><td>{{ D.CATEGORIAS_CUSTO.get(c.categoria) }}</td><td class="mono">{{ c.nota_fiscal or '—' }}</td><td class="num mono">{{ c.valor|moeda }}</td>
+          <td class="right">{% if editavel %}<form class="inline" method="post" action="{{ url_for('ordens.custo_excluir', oid=o.id, cid=c.id) }}" data-confirm="Remover este custo?">{{ csrf() }}<button class="btn sm ghost icon-only" title="Remover">{{ icon('trash','sm') }}</button></form>{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div>{% endif %}
+      {% if editavel %}
+      <form class="filters" method="post" action="{{ url_for('ordens.custo', oid=o.id) }}" style="border-bottom:0;border-top:1px solid var(--border)">{{ csrf() }}
+        <div class="f grow"><label>Descrição</label><input name="descricao" required placeholder="ex.: Fonte 48 V comprada em caráter emergencial"></div>
+        <div class="f"><label>Categoria</label><select name="categoria">{% for k, v in D.CATEGORIAS_CUSTO.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div class="f" style="min-width:110px"><label>Nota fiscal</label><input name="nota_fiscal"></div>
+        <div class="f" style="min-width:110px"><label>Valor (R$)</label><input name="valor" required inputmode="decimal" placeholder="0,00"></div>
+        <button class="btn">{{ icon('plus','sm') }}Lançar</button>
+      </form>
+      {% elif not custos %}{{ empty('Nenhum custo lançado.') }}{% endif %}
+    </div>
+
+    <div class="card" id="pecas"><div class="card-h"><h2>{{ icon('estoque') }}Peças aplicadas (baixa de estoque)</h2><div class="spacer"></div>
+      {% if total_pecas %}<span class="mono t2">{{ total_pecas|moeda }}</span>{% endif %}</div>
+      {% if pecas %}<div class="table-wrap"><table class="table compact"><thead><tr><th>Item</th><th>Código</th><th class="num">Qtd.</th><th>Quando</th></tr></thead><tbody>
+        {% for p in pecas %}<tr><td><a href="{{ url_for('estoque.detalhe', iid=p.item_id) }}">{{ p.nome }}</a></td><td class="mono">{{ p.codigo or '—' }}</td>
+          <td class="num mono">{{ p.quantidade|num(2 if p.quantidade % 1 else 0) }} {{ p.unidade }}</td><td class="muted">{{ p.created_at|datahora }}</td></tr>{% endfor %}
+      </tbody></table></div>{% endif %}
+      {% if editavel and pode('estoque.movimentar') %}
+      <form class="filters" method="post" action="{{ url_for('ordens.peca', oid=o.id) }}" style="border-bottom:0;border-top:1px solid var(--border)">{{ csrf() }}
+        <div class="f grow"><label>Item do estoque</label><select name="item_id" required><option value="">— selecione —</option>
+          {% for i in itens %}<option value="{{ i.id }}">{{ i.nome }}{% if i.codigo %} ({{ i.codigo }}){% endif %} — saldo {{ i.quantidade|num(2 if i.quantidade % 1 else 0) }} {{ i.unidade }}</option>{% endfor %}</select></div>
+        <div class="f" style="min-width:100px"><label>Quantidade</label><input name="quantidade" required inputmode="decimal" value="1"></div>
+        <button class="btn">{{ icon('box-out','sm') }}Dar baixa</button>
+      </form>
+      {% elif not pecas %}{{ empty('Nenhuma peça aplicada.') }}{% endif %}
+    </div>
+
+    <div class="card" id="anexos"><div class="card-h"><h2>{{ icon('docs') }}Anexos (fotos, laudos, NFs)</h2><div class="spacer"></div>
+      {% if pode('docs.enviar') %}<button class="btn sm" data-open="#dlg-anexo">{{ icon('upload','sm') }}Anexar</button>{% endif %}</div>
+      {% if docs %}<ul class="list">{% for d in docs %}<li><div class="grow"><b><a href="{{ url_for('documentos.baixar', did=d.id, ver=1) }}" target="_blank">{{ d.titulo }}</a></b>
+        <small>{{ D.CATEGORIAS_DOC.get(d.categoria) }} · {{ d.nome_original }} · {{ d.tamanho|bytes }}</small></div>
+        <a class="btn sm ghost icon-only" href="{{ url_for('documentos.baixar', did=d.id) }}" title="Baixar">{{ icon('download','sm') }}</a></li>{% endfor %}</ul>
+      {% else %}{{ empty('Nenhum anexo.') }}{% endif %}
+    </div>
+  </div>
+
+  <div>
+    {% if editavel %}
+    <div class="card" id="concluir"><div class="card-h"><h2>{{ icon('flag') }}Andamento</h2></div>
+      <div class="card-b">
+        {% if aberta %}
+        <div class="actions" style="margin-bottom:12px">
+          {% if o.status != 'andamento' %}<form class="inline" method="post" action="{{ url_for('ordens.status', oid=o.id) }}">{{ csrf() }}<input type="hidden" name="status" value="andamento"><button class="btn sm">{{ icon('play','sm') }}Iniciar</button></form>{% endif %}
+          {% if o.status != 'aguardando' %}<form class="inline" method="post" action="{{ url_for('ordens.status', oid=o.id) }}">{{ csrf() }}<input type="hidden" name="status" value="aguardando"><button class="btn sm">{{ icon('pause','sm') }}Aguardando peça/terceiro</button></form>{% endif %}
+          <form class="inline" method="post" action="{{ url_for('ordens.status', oid=o.id) }}" data-confirm="Cancelar esta OS?">{{ csrf() }}<input type="hidden" name="status" value="cancelada"><button class="btn sm danger">{{ icon('x','sm') }}Cancelar</button></form>
+        </div>
+        <form method="post" action="{{ url_for('ordens.status', oid=o.id) }}">{{ csrf() }}
+          <input type="hidden" name="status" value="concluida">
+          <label class="req">Relatório final (o que foi feito)</label>
+          <textarea name="relatorio" rows="4" placeholder="Causa, solução aplicada, medições finais, pendências…">{{ o.relatorio or '' }}</textarea>
+          <div class="form-grid" style="margin-top:10px"><div class="col-6"><label>Horas trabalhadas</label><input name="horas_trabalhadas" inputmode="decimal" value="{{ o.horas_trabalhadas or '' }}" placeholder="ex.: 3,5"></div>
+            <div class="col-6" style="align-self:end"><button class="btn success" style="width:100%;justify-content:center">{{ icon('check','sm') }}Concluir OS</button></div></div>
+        </form>
+        {% else %}
+        <p class="t2">OS {{ D.STATUS_OS[o.status]|lower }}{% if o.concluido_em %} em {{ o.concluido_em|datahora }}{% endif %}.</p>
+        <form method="post" action="{{ url_for('ordens.status', oid=o.id) }}">{{ csrf() }}<input type="hidden" name="status" value="aberta"><button class="btn sm">{{ icon('refresh','sm') }}Reabrir</button></form>
+        {% endif %}
+      </div></div>
+    {% endif %}
+
+    <div class="card"><div class="card-h"><h2>{{ icon('info') }}Dados da OS</h2></div>
+      <div class="card-b"><dl class="kv">
+        <dt>Número</dt><dd class="mono">{{ o.numero }}</dd>
+        <dt>Abrigo</dt><dd>{% if o.abrigo_id %}<a href="{{ url_for('abrigos.detalhe', aid=o.abrigo_id) }}">{{ o.abrigo }}</a>{% else %}—{% endif %}</dd>
+        <dt>Equipamento</dt><dd>{% if o.equipamento_id %}<a href="{{ url_for('equipamentos.detalhe', eid=o.equipamento_id) }}">{{ o.equipamento }}</a>{% else %}—{% endif %}</dd>
+        <dt>Solicitante</dt><dd>{{ o.solicitante or '—' }}{% if o.solicitante_contato %}<div class="muted">{{ o.solicitante_contato }}</div>{% endif %}</dd>
+        <dt>Executor</dt><dd>{{ o.executor or '—' }}</dd>
+        <dt>Equipe</dt><dd>{{ o.equipe or '—' }}</dd>
+        <dt>Prevista para</dt><dd class="{{ 'late' if atrasada }}">{{ o.previsto_para|data }}</dd>
+        <dt>Aberta em</dt><dd>{{ o.created_at|datahora }}{% if o.criador %} <span class="muted">por {{ o.criador }}</span>{% endif %}</dd>
+        <dt>Iniciada em</dt><dd>{{ o.iniciado_em|datahora }}</dd>
+        <dt>Concluída em</dt><dd>{{ o.concluido_em|datahora }}</dd>
+        {% if o.plano_id %}<dt>Plano</dt><dd><a href="{{ url_for('planos.lista') }}">{{ o.plano }}</a></dd>{% endif %}
+      </dl></div></div>
+
+    <div class="card" id="historico"><div class="card-h"><h2>{{ icon('activity') }}Histórico</h2></div>
+      {% if g.user.role != 'leitura' %}
+      <form class="card-b" method="post" action="{{ url_for('ordens.comentario', oid=o.id) }}" style="border-bottom:1px solid var(--border)">{{ csrf() }}
+        <textarea name="texto" rows="2" placeholder="Adicionar apontamento, leitura, contato com fornecedor…" required style="min-height:60px"></textarea>
+        <div class="form-actions" style="padding-top:8px"><button class="btn sm">{{ icon('send','sm') }}Registrar</button></div>
+      </form>{% endif %}
+      <ul class="timeline">
+        {% for e in eventos %}<li class="t-{{ e.tipo }}"><div class="meta">{{ e.usuario or 'Sistema' }} · {{ e.created_at|datahora }}</div><div class="txt">{{ e.texto }}</div></li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg-anexo"><div class="dlg-h"><h2>Anexar arquivo à {{ o.numero }}</h2><button class="btn ghost icon-only sm" data-close>{{ icon('x','sm') }}</button></div>
+  <form class="card-b" method="post" action="{{ url_for('ordens.anexo', oid=o.id) }}" enctype="multipart/form-data">{{ csrf() }}
+    <div class="form-grid">
+      <div class="col-12"><label class="req">Arquivo</label><input type="file" name="arquivo" required accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.zip"></div>
+      <div class="col-8"><label>Título</label><input name="titulo" placeholder="ex.: Foto do módulo queimado"></div>
+      <div class="col-4"><label>Categoria</label><select name="categoria">{% for k, v in D.CATEGORIAS_DOC.items() %}<option value="{{ k }}" {{ 'selected' if k == 'foto' }}>{{ v }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-actions"><button class="btn primary">{{ icon('upload','sm') }}Anexar</button></div>
+  </form></dialog>
+{% endblock %}

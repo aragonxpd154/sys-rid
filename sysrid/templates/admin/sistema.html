@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, empty %}
+{% block title %}Sistema{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles"><h1>Sistema</h1><div class="sub">SYS-RID v{{ info.versao }} · Python {{ info.python }} · servidor {{ info.host }}</div></div>
+  <div class="actions">
+    <form class="inline" method="post">{{ csrf() }}<input type="hidden" name="acao" value="telegram"><button class="btn">{{ icon('send','sm') }}Testar Telegram</button></form>
+    <form class="inline" method="post">{{ csrf() }}<input type="hidden" name="acao" value="backup"><button class="btn primary">{{ icon('database','sm') }}Fazer backup agora</button></form>
+  </div></div>
+<div class="kpis">
+  {% for nome, n in info.contagens.items() %}<div class="card kpi"><div class="label">{{ nome }}</div><div class="value">{{ n }}</div></div>{% endfor %}
+</div>
+<div class="grid g-2">
+  <div class="card"><div class="card-h"><h2>{{ icon('database') }}Armazenamento</h2></div>
+    <div class="card-b"><dl class="kv">
+      <dt>Banco de dados</dt><dd class="mono">{{ info.db }}<div class="muted">{{ info.db_tamanho|bytes }}</div></dd>
+      <dt>Arquivos enviados</dt><dd class="mono">{{ info.uploads }}<div class="muted">{{ info.uploads_tamanho|bytes }}</div></dd>
+      <dt>Backups</dt><dd class="mono">{{ info.backups_dir }}<div class="muted">retenção de {{ cfg.BACKUP_RETENCAO_DIAS }} dias</div></dd>
+      <dt>Telegram</dt><dd>{% if info.telegram %}<span class="badge b-good"><span class="dot"></span>Configurado</span>{% else %}<span class="badge b-gray">Não configurado</span>{% endif %}</dd>
+      <dt>Endereço público</dt><dd class="mono">{{ cfg.URL_PUBLICA or '—' }}</dd>
+    </dl></div></div>
+  <div class="card"><div class="card-h"><h2>{{ icon('download') }}Backups recentes</h2></div>
+    {% if backups %}<ul class="list">{% for b in backups[:12] %}<li><div class="grow"><b class="mono" style="font-weight:500">{{ b.nome }}</b><small>{{ b.data|datahora }} · {{ b.tamanho|bytes }}</small></div>
+      <a class="btn sm ghost icon-only" href="{{ url_for('admin.backup_baixar', nome=b.nome) }}" title="Baixar">{{ icon('download','sm') }}</a></li>{% endfor %}</ul>
+    {% else %}{{ empty('Nenhum backup ainda. A rotina diária cria um automaticamente.') }}{% endif %}</div>
+</div>
+{% endblock %}

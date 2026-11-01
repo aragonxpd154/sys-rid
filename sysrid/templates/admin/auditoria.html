@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, empty, paginacao %}
+{% block title %}Auditoria{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles"><h1>Auditoria</h1><div class="sub">Registro de acessos e alterações feitas no sistema.</div></div></div>
+<div class="card">
+  <form class="filters" method="get"><div class="f grow"><label>Buscar</label><input name="q" value="{{ q }}" placeholder="Ação, entidade, detalhe, usuário…"></div><button class="btn">{{ icon('filter','sm') }}Filtrar</button></form>
+  {% if rows %}<div class="table-wrap"><table class="table compact">
+    <thead><tr><th>Data</th><th>Usuário</th><th>Ação</th><th>Entidade</th><th>Detalhe</th><th>IP</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td class="nowrap muted">{{ r.created_at|datahora }}</td><td>{{ r.usuario or '—' }}</td>
+      <td><span class="badge {{ 'b-crit' if r.acao in ('excluir','login_falhou') else ('b-blue' if r.acao in ('criar','login') else '') }}">{{ r.acao }}</span></td>
+      <td class="mono">{{ r.entidade or '' }}{% if r.entidade_id %} #{{ r.entidade_id }}{% endif %}</td><td>{{ r.detalhe or '' }}</td><td class="mono muted">{{ r.ip or '' }}</td></tr>{% endfor %}</tbody>
+  </table></div>{{ paginacao(pag) }}{% else %}{{ empty('Nenhum registro.') }}{% endif %}
+</div>
+{% endblock %}

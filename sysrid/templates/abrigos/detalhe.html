@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, situacao, status_os, prioridade, status_equip, empty, btn_excluir %}
+{% block title %}{{ a.nome }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow"><a href="{{ url_for('abrigos.lista') }}">Abrigos</a> {{ icon('chev','sm') }} {{ a.tipo }}</div>
+    <h1>{{ a.nome }} {% if a.codigo %}<span class="tag">{{ a.codigo }}</span>{% endif %}</h1>
+    <div class="sub">{{ situacao(a.situacao) }} &nbsp; {{ a.cidade or '' }}{% if a.regiao %} · {{ a.regiao }}{% endif %}{% if a.prioridade < 99 %} · importância #{{ a.prioridade }}{% endif %}</div>
+  </div>
+  <div class="actions">
+    {% if pode('os.criar') or pode('os.criar_nao_programada') %}<a class="btn primary" href="{{ url_for('ordens.nova', abrigo=a.id) }}">{{ icon('plus','sm') }}Nova OS</a>{% endif %}
+    {% if pode('cadastros.editar') %}
+      <a class="btn" href="{{ url_for('equipamentos.novo', abrigo=a.id) }}">{{ icon('equip','sm') }}Adicionar equipamento</a>
+      <a class="btn" href="{{ url_for('abrigos.editar', aid=a.id) }}">{{ icon('edit','sm') }}Editar</a>
+    {% endif %}
+    {% if pode('excluir') %}{{ btn_excluir(url_for('abrigos.excluir', aid=a.id), 'Excluir o abrigo ' ~ a.nome ~ '? Os planos de preventiva dele também serão excluídos.') }}{% endif %}
+  </div>
+</div>
+
+<div class="grid g-main">
+  <div>
+    <div class="card">
+      <div class="card-h"><h2>{{ icon('equip') }}Equipamentos</h2><span class="badge">{{ equipamentos|length }}</span></div>
+      {% if equipamentos %}<div class="table-wrap"><table class="table">
+        <thead><tr><th>Equipamento</th><th>Categoria</th><th>Fabricante / modelo</th><th>Nº série</th><th>Status</th></tr></thead><tbody>
+        {% for e in equipamentos %}<tr class="clickable" data-href="{{ url_for('equipamentos.detalhe', eid=e.id) }}">
+          <td class="title-cell">{{ e.nome }}{% if e.canal or e.frequencia %}<small>{{ e.canal or '' }} {{ e.frequencia or '' }}</small>{% endif %}</td>
+          <td><span class="tag">{{ e.categoria }}</span></td><td>{{ e.fabricante or '' }} {{ e.modelo or '' }}</td>
+          <td class="mono">{{ e.numero_serie or '—' }}</td><td>{{ status_equip(e.status) }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}{{ empty('Nenhum equipamento cadastrado neste abrigo.', 'equip') }}{% endif %}
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>{{ icon('os') }}Ordens de serviço</h2><div class="spacer"></div><a class="link" href="{{ url_for('ordens.lista', abrigo=a.id, vista='todas') }}">Ver todas</a></div>
+      {% if ordens %}<div class="table-wrap"><table class="table">
+        <thead><tr><th>OS</th><th>Título</th><th>Tipo</th><th>Prioridade</th><th>Status</th><th>Aberta</th></tr></thead><tbody>
+        {% for o in ordens %}<tr class="clickable" data-href="{{ url_for('ordens.detalhe', oid=o.id) }}">
+          <td class="os-num">{{ o.numero }}</td><td class="title-cell">{{ o.titulo }}{% if o.executor %}<small>{{ o.executor }}</small>{% endif %}</td>
+          <td>{{ D.TIPOS_OS[o.tipo] }}</td><td>{{ prioridade(o.prioridade) }}</td><td>{{ status_os(o.status) }}</td><td class="nowrap muted">{{ o.created_at|data }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}{{ empty('Nenhuma OS para este abrigo.', 'os') }}{% endif %}
+    </div>
+  </div>
+  <div>
+    {% if a.latitude is not none and a.longitude is not none %}
+    <div class="card"><div class="card-h"><h2>{{ icon('map') }}Localização</h2><div class="spacer"></div>
+      <a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps?q={{ a.latitude }},{{ a.longitude }}">Abrir no Google Maps</a></div>
+      <div style="position:relative"><div id="mapa" class="map" style="height:240px"></div></div></div>
+    {% endif %}
+    <div class="card"><div class="card-h"><h2>{{ icon('info') }}Informações</h2></div>
+      <div class="card-b"><dl class="kv">
+        <dt>Endereço</dt><dd>{{ a.endereco or '—' }}</dd>
+        <dt>Coordenadas</dt><dd class="mono">{% if a.latitude is not none %}{{ a.latitude }}, {{ a.longitude }}{% else %}—{% endif %}</dd>
+        <dt>UC de energia</dt><dd>{{ a.uc_energia or '—' }}</dd>
+        <dt>Contatos</dt><dd>{{ a.contato or '—' }}</dd>
+        <dt>Acesso</dt><dd class="pre">{{ a.acesso or '—' }}</dd>
+        <dt>Observações</dt><dd class="pre">{{ a.observacoes or '—' }}</dd>
+      </dl></div></div>
+    <div class="card"><div class="card-h"><h2>{{ icon('prev') }}Planos de preventiva</h2><div class="spacer"></div>
+      {% if pode('planos.editar') %}<a class="link" href="{{ url_for('planos.novo', abrigo=a.id) }}">Novo plano</a>{% endif %}</div>
+      {% if planos %}<ul class="list">{% for p in planos %}<li><div class="grow"><b>{{ p.titulo }}</b><small>a cada {{ p.periodicidade_dias }} dias</small></div>
+        <span class="nowrap {{ 'late' if p.proxima_data < hoje }}" style="font-size:12.5px">{{ p.proxima_data|data }}</span></li>{% endfor %}</ul>
+      {% else %}{{ empty('Sem planos de preventiva.') }}{% endif %}</div>
+    <div class="card"><div class="card-h"><h2>{{ icon('docs') }}Documentos</h2><div class="spacer"></div>
+      {% if pode('docs.enviar') %}<button class="btn sm" data-open="#dlg-doc">{{ icon('upload','sm') }}Enviar</button>{% endif %}</div>
+      {% if docs %}<ul class="list">{% for d in docs %}<li><div class="grow"><b><a href="{{ url_for('documentos.baixar', did=d.id, ver=1) }}" target="_blank">{{ d.titulo }}</a></b>
+        <small>{{ D.CATEGORIAS_DOC.get(d.categoria) }} · {{ d.tamanho|bytes }}</small></div></li>{% endfor %}</ul>
+      {% else %}{{ empty('Nenhum documento.') }}{% endif %}</div>
+    {% if estoque %}<div class="card"><div class="card-h"><h2>{{ icon('estoque') }}Estoque no abrigo</h2></div><ul class="list">
+      {% for i in estoque %}<li><div class="grow"><b><a href="{{ url_for('estoque.detalhe', iid=i.id) }}">{{ i.nome }}</a></b></div><span class="mono">{{ i.quantidade|num }} {{ i.unidade }}</span></li>{% endfor %}</ul></div>{% endif %}
+  </div>
+</div>
+
+<dialog id="dlg-doc"><div class="dlg-h"><h2>Enviar documento para {{ a.nome }}</h2><button class="btn ghost icon-only sm" data-close>{{ icon('x','sm') }}</button></div>
+  <form class="card-b" method="post" action="{{ url_for('documentos.enviar') }}" enctype="multipart/form-data">{{ csrf() }}
+    <input type="hidden" name="abrigo_id" value="{{ a.id }}">
+    <div class="form-grid">
+      <div class="col-12"><label class="req">Arquivo(s)</label><input type="file" name="arquivo" multiple required></div>
+      <div class="col-8"><label>Título</label><input name="titulo" placeholder="Opcional (usa o nome do arquivo)"></div>
+      <div class="col-4"><label>Categoria</label><select name="categoria">{% for k, v in D.CATEGORIAS_DOC.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-actions"><button class="btn primary">{{ icon('upload','sm') }}Enviar</button></div>
+  </form></dialog>
+{% endblock %}
+{% block scripts_vendor %}<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>{% endblock %}
+{% block scripts %}
+{% if a.latitude is not none and a.longitude is not none %}
+<script>
+SR.map(document.getElementById("mapa"), [{id: {{ a.id }}, nome: {{ a.nome|tojson }}, tipo: {{ a.tipo|tojson }}, cidade: {{ (a.cidade or '')|tojson }},
+  lat: {{ a.latitude }}, lng: {{ a.longitude }}, abertas: {{ ordens|selectattr('status','in',['aberta','andamento','aguardando'])|list|length }},
+  equipamentos: {{ equipamentos|length }}, estado: "ok"}], {tiles: {{ cfg.TILE_URL|tojson }}});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}Entrar{% endblock %}
+{% block public %}
+<div class="login-wrap">
+  <section class="login-art">
+    <div class="grid-bg"></div><div class="waves"></div>
+    <div class="top"><img src="{{ url_for('static', filename='img/rede-gazeta-branco.png') }}" alt="Rede Gazeta"></div>
+    <div class="hero">
+      <img src="{{ url_for('static', filename='img/sysrid-branco.png') }}" alt="SYS-RID">
+      <h1>Gestão de manutenção, ativos e estoque da Transmissão.</h1>
+      <p>Ordens de serviço, preventivas, inventário de equipamentos e documentação técnica dos abrigos em um só lugar.</p>
+      <div class="feats">
+        <span>{{ icon('os','sm') }} Ordens de serviço</span>
+        <span>{{ icon('prev','sm') }} Preventivas automáticas</span>
+        <span>{{ icon('abrigo','sm') }} Abrigos e equipamentos</span>
+        <span>{{ icon('rel','sm') }} Indicadores</span>
+      </div>
+    </div>
+    <div class="foot">{{ cfg.ORG_NOME }} · {{ cfg.ORG_SETOR }} · SYS-RID v{{ VERSAO }}</div>
+  </section>
+  <section class="login-form">
+    <form class="login-card" method="post">
+      {{ csrf() }}
+      <h2>Entrar</h2>
+      <p class="sub">Use seu usuário do SYS-RID.</p>
+      <div class="field"><label for="u">Usuário</label><input id="u" name="username" autocomplete="username" autofocus required value="{{ request.form.get('username','') }}"></div>
+      <div class="field"><label for="p">Senha</label><input id="p" type="password" name="password" autocomplete="current-password" required></div>
+      <button class="btn primary">Entrar {{ icon('chev','sm') }}</button>
+      <p class="muted" style="margin-top:22px;font-size:12.5px">Esqueceu a senha? Peça ao administrador do sistema para redefini-la.</p>
+    </form>
+  </section>
+</div>
+{% endblock %}

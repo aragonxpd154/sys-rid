@@ -1,0 +1,26 @@
+[Unit]
+Description=SYS-RID 2.0 - Gestao de manutencao da Transmissao
+After=network.target
+
+[Service]
+Type=simple
+User=sysrid
+Group=sysrid
+WorkingDirectory=/opt/sys-rid
+EnvironmentFile=/etc/sys-rid/sysrid.env
+Environment=TZ=America/Sao_Paulo
+Environment=PYTHONUNBUFFERED=1
+Environment=HOME=/var/lib/sys-rid
+UMask=0027
+ExecStart=/opt/sys-rid/venv/bin/gunicorn --bind ${SYSRID_BIND} --workers ${SYSRID_WORKERS} --timeout 120 --access-logfile - --error-logfile - wsgi:app
+Restart=always
+RestartSec=5
+# Endurecimento
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/sys-rid
+
+[Install]
+WantedBy=multi-user.target

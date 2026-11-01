@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}Minha conta{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles"><h1>Minha conta</h1><div class="sub">{{ g.user.nome }} · {{ D.ROLES[g.user.role] }}</div></div></div>
+<div class="grid g-2">
+  <div class="card"><div class="card-h"><h2>{{ icon('user') }}Dados</h2></div>
+    <div class="card-b"><dl class="kv">
+      <dt>Usuário</dt><dd class="mono">{{ g.user.username }}</dd>
+      <dt>Nome</dt><dd>{{ g.user.nome }}</dd>
+      <dt>E-mail</dt><dd>{{ g.user.email or '—' }}</dd>
+      <dt>Perfil</dt><dd>{{ D.ROLES[g.user.role] }}</dd>
+      <dt>Último acesso</dt><dd>{{ g.user.ultimo_login|datahora }}</dd>
+    </dl></div></div>
+  <div class="card"><div class="card-h"><h2>{{ icon('lock') }}Alterar senha</h2></div>
+    <form class="card-b" method="post">{{ csrf() }}
+      <div class="form-grid">
+        <div class="col-12"><label class="req">Senha atual</label><input type="password" name="senha_atual" required autocomplete="current-password"></div>
+        <div class="col-6"><label class="req">Nova senha</label><input type="password" name="senha_nova" required minlength="8" autocomplete="new-password"></div>
+        <div class="col-6"><label class="req">Confirmar</label><input type="password" name="senha_conf" required minlength="8" autocomplete="new-password"></div>
+        <div class="col-12 help">Mínimo de 8 caracteres, com letras e números.</div>
+      </div>
+      <div class="form-actions"><button class="btn primary">Salvar nova senha</button></div>
+    </form></div>
+</div>
+{% endblock %}

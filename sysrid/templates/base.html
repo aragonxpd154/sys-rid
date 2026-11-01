@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+{% from "_macros.html" import icon, csrf %}
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · SYS-RID</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <script>try{var t=localStorage.getItem("sysrid-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/sysrid.css') }}?v={{ VERSAO }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% include "_icons.svg" %}
+{% if g.user %}
+{% set ep = request.endpoint or '' %}
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="logo" src="{{ url_for('static', filename='img/rede-gazeta-branco.png') }}" alt="Rede Gazeta">
+      <div class="wordmark">
+        <img src="{{ url_for('static', filename='img/sysrid-branco.png') }}" alt="SYS-RID">
+        <small>Transmissão</small>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="group">Operação</div>
+      <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if ep == 'main.dashboard' }}">{{ icon('dashboard') }}Painel</a>
+      <a href="{{ url_for('ordens.lista') }}" class="{{ 'active' if ep.startswith('ordens.') }}">{{ icon('os') }}Ordens de serviço
+        {% if nav_os_abertas %}<span class="count {{ 'crit' if nav_os_criticas }}">{{ nav_os_abertas }}</span>{% endif %}</a>
+      <a href="{{ url_for('planos.lista') }}" class="{{ 'active' if ep.startswith('planos.') }}">{{ icon('prev') }}Preventivas</a>
+      <div class="group">Cadastros</div>
+      <a href="{{ url_for('abrigos.lista') }}" class="{{ 'active' if ep.startswith('abrigos.') }}">{{ icon('abrigo') }}Abrigos</a>
+      <a href="{{ url_for('equipamentos.lista') }}" class="{{ 'active' if ep.startswith('equipamentos.') }}">{{ icon('equip') }}Equipamentos</a>
+      <a href="{{ url_for('estoque.lista') }}" class="{{ 'active' if ep.startswith('estoque.') }}">{{ icon('estoque') }}Estoque
+        {% if nav_estoque_baixo %}<span class="count crit">{{ nav_estoque_baixo }}</span>{% endif %}</a>
+      <a href="{{ url_for('documentos.lista') }}" class="{{ 'active' if ep.startswith('documentos.') }}">{{ icon('docs') }}Manuais e documentos</a>
+      <div class="group">Gestão</div>
+      <a href="{{ url_for('relatorios.index') }}" class="{{ 'active' if ep.startswith('relatorios.') }}">{{ icon('rel') }}Relatórios</a>
+      {% if pode('admin') %}
+      <a href="{{ url_for('admin.usuarios') }}" class="{{ 'active' if ep.startswith('admin.usuario') }}">{{ icon('users') }}Usuários</a>
+      <a href="{{ url_for('admin.auditoria') }}" class="{{ 'active' if ep == 'admin.auditoria' }}">{{ icon('audit') }}Auditoria</a>
+      <a href="{{ url_for('admin.tokens') }}" class="{{ 'active' if ep.startswith('admin.token') }}">{{ icon('api') }}API</a>
+      <a href="{{ url_for('admin.sistema') }}" class="{{ 'active' if ep.startswith('admin.sistema') or ep.startswith('admin.backup') }}">{{ icon('settings') }}Sistema</a>
+      {% endif %}
+    </nav>
+    <div class="foot"><span>{{ cfg.ORG_NOME }}</span><span class="mono">v{{ VERSAO }}</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn ghost icon-only menu-btn" data-menu aria-label="Menu">{{ icon('menu') }}</button>
+      <form class="search" action="{{ url_for('main.busca') }}" method="get" role="search">
+        {{ icon('search','sm') }}
+        <input type="search" name="q" value="{{ request.args.get('q','') if ep == 'main.busca' }}" placeholder="Buscar OS, equipamento, nº de série, patrimônio, abrigo…" autocomplete="off">
+        <kbd>/</kbd>
+      </form>
+      <div class="spacer"></div>
+      <div class="clock"><span class="dot"></span><span data-clock></span></div>
+      <button class="btn ghost icon-only" data-toggle-theme title="Alternar tema claro/escuro"><svg class="icon"><use data-theme-icon href="#i-sun"></use></svg></button>
+      <div class="user-chip" data-dropdown>
+        <div class="avatar">{{ (g.user.nome or g.user.username)[:1]|upper }}{{ (g.user.nome.split(' ')[-1][:1] if ' ' in g.user.nome else '')|upper }}</div>
+        <div class="who"><b>{{ g.user.nome.split(' ')[0] }}</b><small>{{ D.ROLES[g.user.role] }}</small></div>
+        <div class="dropdown">
+          <a href="{{ url_for('auth.perfil') }}">{{ icon('lock','sm') }}Minha conta e senha</a>
+          <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button>{{ icon('logout','sm') }}Sair</button></form>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+  {% block public %}{% endblock %}
+{% endif %}
+
+{% with msgs = get_flashed_messages(with_categories=true) %}
+{% if msgs %}
+<div class="flashes">
+  {% for cat, m in msgs %}
+  <div class="flash {{ cat }}">{{ icon('check' if cat == 'ok' else ('alert' if cat == 'erro' else 'info')) }}<div>{{ m }}</div><button class="x" aria-label="Fechar">{{ icon('x','sm') }}</button></div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+{% block scripts_vendor %}{% endblock %}
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ VERSAO }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

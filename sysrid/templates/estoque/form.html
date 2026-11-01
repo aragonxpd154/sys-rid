@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, options, options_rows %}
+{% block title %}{{ 'Editar' if i.id else 'Novo' }} item{% endblock %}
+{% block content %}
+<div class="page-head"><div class="titles">
+  <div class="eyebrow"><a href="{{ url_for('estoque.lista') }}">Estoque</a> {{ icon('chev','sm') }} {{ i.nome if i.id else 'Novo' }}</div>
+  <h1>{{ 'Editar item' if i.id else 'Novo item de estoque' }}</h1></div></div>
+<form class="card" method="post">{{ csrf() }}
+  <div class="card-b"><div class="form-grid">
+    <div class="col-3"><label>Código</label><input name="codigo" value="{{ i.codigo or '' }}" class="mono"></div>
+    <div class="col-6"><label class="req">Nome</label><input name="nome" value="{{ i.nome or '' }}" required></div>
+    <div class="col-3"><label>Categoria</label><select name="categoria">{{ options(D.CATEGORIAS_ESTOQUE, i.categoria) }}</select></div>
+    <div class="col-3"><label>Unidade</label><input name="unidade" value="{{ i.unidade or 'un' }}" placeholder="un, m, kg, cx"></div>
+    {% if not i.id %}<div class="col-3"><label>Saldo inicial</label><input name="quantidade" inputmode="decimal" value="0"></div>{% endif %}
+    <div class="col-3"><label>Estoque mínimo</label><input name="minimo" inputmode="decimal" value="{{ i.minimo|num(2 if (i.minimo or 0) % 1 else 0) if i.minimo is not none else 0 }}"></div>
+    <div class="col-3"><label>Custo unitário (R$)</label><input name="custo_unitario" inputmode="decimal" value="{{ ('%.2f'|format(i.custo_unitario)).replace('.', ',') if i.custo_unitario else '' }}"></div>
+    <div class="col-6"><label>Local de armazenamento</label><input name="local" value="{{ i.local or '' }}" placeholder="ex.: Almoxarifado FG, armário 2"></div>
+    <div class="col-6"><label>Abrigo onde fica</label><select name="abrigo_id">{{ options_rows(abrigos, i.abrigo_id, '— almoxarifado central —') }}</select></div>
+    <div class="col-12"><label>Observações</label><textarea name="observacoes" rows="3">{{ i.observacoes or '' }}</textarea></div>
+    {% if i.id %}<div class="col-12 help">O saldo é alterado pelas movimentações (entrada, saída, ajuste) na tela do item.</div>{% endif %}
+  </div>
+  <div class="form-actions"><a class="btn ghost" href="{{ url_for('estoque.detalhe', iid=i.id) if i.id else url_for('estoque.lista') }}">Cancelar</a><button class="btn primary">{{ icon('check','sm') }}Salvar</button></div></div>
+</form>
+{% endblock %}

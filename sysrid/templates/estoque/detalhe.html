@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, empty, btn_excluir %}
+{% block title %}{{ i.nome }}{% endblock %}
+{% block content %}
+{% set baixo = i.minimo > 0 and i.quantidade < i.minimo %}
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow"><a href="{{ url_for('estoque.lista') }}">Estoque</a> {{ icon('chev','sm') }} {{ D.CATEGORIAS_ESTOQUE.get(i.categoria) }}</div>
+    <h1>{{ i.nome }} {% if i.codigo %}<span class="tag">{{ i.codigo }}</span>{% endif %}</h1>
+    <div class="sub">{% if baixo %}<span class="badge b-crit">{{ icon('alert','sm') }}Abaixo do mínimo</span>{% else %}<span class="badge b-good"><span class="dot"></span>Saldo adequado</span>{% endif %}</div>
+  </div>
+  <div class="actions">
+    {% if pode('cadastros.editar') %}<a class="btn" href="{{ url_for('estoque.editar', iid=i.id) }}">{{ icon('edit','sm') }}Editar</a>{% endif %}
+    {% if pode('excluir') %}{{ btn_excluir(url_for('estoque.excluir', iid=i.id), 'Excluir o item ' ~ i.nome ~ ' e todo o histórico?') }}{% endif %}
+  </div>
+</div>
+<div class="kpis">
+  <div class="card kpi {{ 'is-crit' if baixo }}"><div class="label"><span class="ic">{{ icon('estoque','sm') }}</span>Saldo atual</div><div class="value">{{ i.quantidade|num(2 if i.quantidade % 1 else 0) }} <span style="font-size:15px" class="muted">{{ i.unidade }}</span></div></div>
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('flag','sm') }}</span>Mínimo</div><div class="value">{{ i.minimo|num(2 if i.minimo % 1 else 0) }}</div></div>
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('dollar','sm') }}</span>Custo unitário</div><div class="value" style="font-size:24px">{{ i.custo_unitario|moeda if i.custo_unitario else '—' }}</div></div>
+  <div class="card kpi"><div class="label"><span class="ic">{{ icon('map','sm') }}</span>Local</div><div class="value" style="font-size:16px;font-weight:560">{{ i.local or '—' }}</div><div class="hint">{{ i.abrigo or '' }}</div></div>
+</div>
+<div class="grid g-main">
+  <div class="card"><div class="card-h"><h2>{{ icon('activity') }}Movimentações</h2></div>
+    {% if movs %}<div class="table-wrap"><table class="table compact"><thead><tr><th>Data</th><th>Tipo</th><th class="num">Qtd.</th><th class="num">Saldo após</th><th>Motivo</th><th>Usuário</th></tr></thead><tbody>
+      {% for m in movs %}<tr><td class="nowrap muted">{{ m.created_at|datahora }}</td>
+        <td>{% if m.tipo == 'entrada' %}<span class="badge b-good">{{ icon('box-in','sm') }}Entrada</span>{% elif m.tipo == 'saida' %}<span class="badge b-serious">{{ icon('box-out','sm') }}Saída</span>{% else %}<span class="badge b-blue">Ajuste</span>{% endif %}</td>
+        <td class="num mono">{{ '+' if m.tipo == 'entrada' or (m.tipo == 'ajuste' and m.quantidade > 0) }}{{ '-' if m.tipo == 'saida' }}{{ m.quantidade|num(2 if m.quantidade % 1 else 0) }}</td>
+        <td class="num mono">{{ m.saldo_apos|num(2 if (m.saldo_apos or 0) % 1 else 0) }}</td>
+        <td>{{ m.motivo or '' }}{% if m.os_numero %} <a class="os-num" href="{{ url_for('ordens.detalhe', oid=m.ordem_id) }}">{{ m.os_numero }}</a>{% endif %}</td>
+        <td>{{ m.usuario or '—' }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}{{ empty('Sem movimentações.') }}{% endif %}
+  </div>
+  <div>
+    {% if pode('estoque.movimentar') %}
+    <div class="card"><div class="card-h"><h2>{{ icon('refresh') }}Movimentar</h2></div>
+      <form class="card-b" method="post" action="{{ url_for('estoque.movimentar', iid=i.id) }}">{{ csrf() }}
+        <div class="form-grid">
+          <div class="col-6"><label>Tipo</label><select name="tipo"><option value="entrada">Entrada (compra/devolução)</option><option value="saida">Saída (uso/empréstimo)</option>
+            {% if g.user.role in ('admin','operador') %}<option value="ajuste">Ajuste de inventário (define saldo)</option>{% endif %}</select></div>
+          <div class="col-6"><label>Quantidade</label><input name="quantidade" required inputmode="decimal"></div>
+          <div class="col-12"><label>Motivo / referência</label><input name="motivo" placeholder="NF, requisição, destino…"></div>
+        </div>
+        <div class="form-actions"><button class="btn primary">{{ icon('check','sm') }}Registrar</button></div>
+      </form></div>{% endif %}
+    {% if i.observacoes %}<div class="card"><div class="card-h"><h2>{{ icon('info') }}Observações</h2></div><div class="card-b pre">{{ i.observacoes }}</div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}
