@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <radialGradient id="OLglow" cx="0.72" cy="0.38" r="0.6"><stop offset="0" stop-color="#1B357E" stop-opacity="0.75"/><stop offset="1" stop-color="#070918" stop-opacity="0"/></radialGradient>
+    <pattern id="OLpontos" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#1E2250"/></pattern>
+  </defs>
+  <rect width="1280" height="640" fill="#070918"/>
+  <rect width="1280" height="640" fill="url(#OLglow)"/>
+  <rect width="1280" height="640" fill="url(#OLpontos)" opacity="0.7"/>
+  <svg x="110" y="170" width="300" height="300" viewBox="0 0 64 64" ><rect width="64" height="64" rx="14" fill="#1b357e"/><path d="M32 14v36M20 22l12-8 12 8M24 50h16" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="32" cy="30" r="4" fill="#5ea0ee"/></svg>
+  <text x="472" y="282" font-family="Inter Display" font-weight="700" font-size="150" fill="#EEF0FF" letter-spacing="-5.0">sys-rid<tspan fill="#FBBF24">.</tspan></text>
+  <text x="476" y="350" font-family="Inter" font-size="30" fill="#A9AFD6">Manutenção, ativos e estoque da Transmissão:</text>
+  <text x="476" y="392" font-family="Inter" font-size="30" fill="#A9AFD6">ordens de serviço, preventivas e indicadores.</text>
+  <rect x="476" y="430" width="330" height="58" rx="10" fill="#0E1233" stroke="#2B3170"/>
+  <text x="498" y="468" font-family="DejaVu Sans Mono" font-size="25" fill="#6B72A8">$</text>
+  <text x="528" y="468" font-family="DejaVu Sans Mono" font-size="25" fill="#A5B4FC">sudo ./install.sh</text>
+  <text x="831" y="468" font-family="Inter" font-size="22" fill="#6B72A8">Python · Flask · SQLite</text>
+  <g transform="translate(1062 552) scale(0.2)"><path d="M110 60 L128 34 L146 60 L156 200 H100 Z" fill="#EEF0FF"/>
+  <path d="M128 34 L146 60 L156 200 H128 Z" fill="#A9AFD6"/>
+  <rect x="84" y="208" width="88" height="16" rx="5" fill="#EEF0FF"/>
+  <g fill="none" stroke="#FBBF24" stroke-width="10" stroke-linecap="round">
+    <path d="M88 26 A 44 44 0 0 0 88 78"/><path d="M168 26 A 44 44 0 0 1 168 78"/>
+    <path d="M62 8 A 74 74 0 0 0 62 96" opacity=".55"/><path d="M194 8 A 74 74 0 0 1 194 96" opacity=".55"/>
+  </g></g>
+  <text x="1112" y="588" font-family="Inter Display" font-weight="700" font-size="30" fill="#EEF0FF">Obel<tspan fill="#FBBF24">Lab</tspan></text>
+</svg>

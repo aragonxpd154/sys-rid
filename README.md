@@ -1,37 +1,32 @@
-<h1 align="center">
-  <img alt="SYS-RID" src="sysrid/static/img/sysrid-azul.png" width="300"/>
-</h1>
-
-<h4 align="center">Gestão de manutenção, ativos e estoque da Transmissão   Ordens de Serviço, preventivas automáticas, inventário de equipamentos, documentação técnica e indicadores.</h4>
-
 <p align="center">
-  <img alt="Versão" src="https://img.shields.io/badge/vers%C3%A3o-2.0.0-1b357e">
-  <img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-3987e5">
-  <img alt="Flask" src="https://img.shields.io/badge/flask-3.x-0e1a2e">
-  <img alt="Banco" src="https://img.shields.io/badge/banco-SQLite-0ca30c">
-  <img alt="Licença" src="https://img.shields.io/github/license/aragonxpd154/sys-rid">
-  <img alt="Último commit" src="https://img.shields.io/github/last-commit/aragonxpd154/sys-rid">
+  <img src="assets/banner.png" alt="SYS-RID: manutenção, ativos e estoque da Transmissão" width="100%">
 </p>
 
 <p align="center">
-  <a href="#-visão-geral">Visão geral</a> ·
-  <a href="#-telas">Telas</a> ·
-  <a href="#-funcionalidades">Funcionalidades</a> ·
-  <a href="#-instalação-em-produção-linux">Instalação</a> ·
-  <a href="#-operação">Operação</a> ·
-  <a href="#-api-de-integração">API</a> ·
-  <a href="#-desenvolvimento">Desenvolvimento</a>
+  <img src="https://img.shields.io/badge/vers%C3%A3o-2.0.0-4F46E5" alt="Versão 2.0.0">
+  <img src="https://img.shields.io/badge/Linux-Ubuntu%20%7C%20Debian-0F766E?logo=linux&logoColor=white" alt="Ubuntu e Debian">
+  <img src="https://img.shields.io/badge/Python-3.9%2B-FBBF24?logo=python&logoColor=black" alt="Python 3.9 ou mais novo">
+  <img src="https://img.shields.io/badge/Flask-3-818CF8?logo=flask&logoColor=white" alt="Flask 3">
+  <img src="https://img.shields.io/badge/banco-SQLite-2DD4BF?logo=sqlite&logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/licen%C3%A7a-GPL%20v3-9FB7C2" alt="GPL v3">
+</p>
+
+O **SYS-RID** organiza a manutenção da Transmissão num lugar só: ordens de serviço, preventivas automáticas, inventário de equipamentos, estoque, documentação técnica e indicadores.
+
+Ele nasceu na Transmissão da **Rede Gazeta** (Vitória/ES) como um sistema PHP para registrar postos, equipamentos e manuais. A **versão 2.0** é uma reescrita completa: o sistema agora organiza toda a rotina de manutenção da equipe, da corretiva aberta às 3h da manhã à preventiva trimestral do gerador, em uma interface moderna, no mesmo padrão visual do **Painel Tx**, pronta para rodar em um servidor Linux da rede interna.
+
+<p align="center">
+  <img src="docs/screenshots/02-painel.png" alt="Painel do SYS-RID com indicadores, mapa dos abrigos e gráficos" width="100%"><br>
+  <sub>Painel com dados fictícios, gerados por <code>flask seed-demo</code>.</sub>
 </p>
 
 <p align="center">
-  <img alt="Painel do SYS-RID" src="docs/screenshots/02-painel.png">
+  <a href="#telas">Telas</a> · <a href="#instalação">Instalação</a> · <a href="#operação">Operação</a> · <a href="#api-de-integração">API</a> · <a href="#problemas-comuns">Problemas comuns</a> · <a href="#desenvolvimento">Desenvolvimento</a> · <a href="#histórico">Histórico</a>
 </p>
 
-## 📡 Visão geral
+## O que ele faz
 
-O **SYS-RID** nasceu na Transmissão da **Rede Gazeta** (Vitória/ES) como um sistema PHP para registrar postos, equipamentos e manuais. A **versão 2.0** é uma reescrita completa: o sistema agora organiza toda a rotina de manutenção da equipe   da corretiva aberta às 3h da manhã à preventiva trimestral do gerador   em uma interface moderna, no mesmo padrão visual do **Painel Tx**, pronta para rodar em um servidor Linux da rede interna.
-
-- **Ordens de Serviço** de 5 tipos: corretiva, preventiva, preditiva, inspeção e demanda externa   programadas ou não programadas.
+- **Ordens de Serviço** de 5 tipos: corretiva, preventiva, preditiva, inspeção e demanda externa, programadas ou não programadas.
 - **Planos de preventiva** que geram as OS sozinhos todo dia, sem duplicar.
 - **Abrigos e equipamentos** com mapa, ficha técnica, histórico de manutenção e manuais anexados.
 - **Estoque** de peças, sobressalentes e ferramentas, com baixa automática quando a peça é aplicada numa OS.
@@ -39,7 +34,38 @@ O **SYS-RID** nasceu na Transmissão da **Rede Gazeta** (Vitória/ES) como um si
 - **Funciona offline** (sem internet): fontes, ícones, gráficos e o mapa base dos municípios do ES vêm embutidos.
 - **Integra** com o Painel Tx/Zabbix por API REST e avisa no **Telegram**.
 
-## 🖥 Telas
+### Funcionalidades em detalhe
+
+#### Ordens de Serviço
+- Numeração automática `OS-AAAA-NNNN`, tipo, origem (programada / não programada), prioridade (baixa → crítica), abrigo, equipamento, solicitante, executor, equipe, data prevista e checklist.
+- Fluxo de status: **Aberta → Em andamento → Aguardando peça/terceiro → Concluída** (ou Cancelada), com reabertura.
+- Conclusão exige **relatório final**; registra horas trabalhadas, início e término.
+- **Custos** (compras, serviços, deslocamento) com nota fiscal; **peças** com baixa no estoque; **anexos** (fotos, laudos, NFs); **histórico** de apontamentos.
+- Técnicos podem registrar demandas **já executadas** direto como concluídas.
+- OS atrasadas destacadas; abas *Em aberto · Atrasadas · Minhas · Concluídas · Todas*; exportação CSV; **impressão A4** com campos de assinatura.
+
+#### Preventivas
+- Planos por abrigo/equipamento com periodicidade, antecedência, responsável, prioridade e checklist.
+- A rotina diária (06:40) gera as OS automaticamente; também há o botão **Gerar OS agora**.
+- Nunca duplica: enquanto houver OS em aberto do plano, aguarda.
+
+#### Abrigos e equipamentos
+- Abrigos com tipo (Abrigo, Sede, RTV, RTVD, PDB…), ordem de importância, situação, coordenadas, UC de energia, contatos e instruções de acesso.
+- O instalador já cadastra os abrigos da Gazeta Vix (Fonte Grande, Sede, Serra, Morro do Céu, Morro do Moreno, Viana, Domingos Martins, Pedra Azul, Santa Maria de Jetibá e os PDBs). **As coordenadas são aproximadas: revise em Abrigos › Editar.**
+- Equipamentos com as categorias do SYS-RID 1.x (`TX`, `RX`, `SW`, `SU`, `NB`, `LK`) e novas (`EX`, `MUX`, `ANT`, `GMG`, `CLI`, `ENE`), nº de série, patrimônio, firmware, canal, frequência, potência, IP, instalação e garantia.
+- Mapa com cor por situação: verde (sem OS), azul (OS em aberto), laranja (prioridade alta), vermelho pulsante (crítica).
+
+#### Estoque, documentos, relatórios
+- Itens com código, unidade, mínimo, local e custo; entradas, saídas e ajustes de inventário com histórico e saldo.
+- Biblioteca de manuais, ITs, laudos, projetos e fotos, vinculada a abrigo/equipamento/OS.
+- Relatórios por período e abrigo: total de OS, taxa de conclusão, **tempo médio de atendimento** das corretivas, **% de preventivas no prazo**, horas, custos + peças, equipamentos com mais corretivas, produtividade por executor. CSV e impressão.
+
+#### Segurança e administração
+- Senhas com hash (scrypt/PBKDF2), **bloqueio** após 5 tentativas, proteção **CSRF**, cookies `HttpOnly`/`Secure`/`SameSite`, cabeçalhos de segurança e HTTPS no nginx.
+- Perfis: **Administrador**, **Operador/Especialista** (abre OS e edita cadastros), **Técnico** (registra demandas e executa as próprias OS) e **Somente leitura**.
+- **Auditoria** de logins e alterações; **backup** diário automático com retenção configurável; tela **Sistema** com backup sob demanda e teste do Telegram.
+
+## Telas
 
 | | |
 |---|---|
@@ -52,40 +78,9 @@ O **SYS-RID** nasceu na Transmissão da **Rede Gazeta** (Vitória/ES) como um si
 
 > As capturas usam **dados fictícios** gerados por `flask seed-demo`.
 
-## ✅ Funcionalidades
+## Instalação
 
-### Ordens de Serviço
-- Numeração automática `OS-AAAA-NNNN`, tipo, origem (programada / não programada), prioridade (baixa → crítica), abrigo, equipamento, solicitante, executor, equipe, data prevista e checklist.
-- Fluxo de status: **Aberta → Em andamento → Aguardando peça/terceiro → Concluída** (ou Cancelada), com reabertura.
-- Conclusão exige **relatório final**; registra horas trabalhadas, início e término.
-- **Custos** (compras, serviços, deslocamento) com nota fiscal; **peças** com baixa no estoque; **anexos** (fotos, laudos, NFs); **histórico** de apontamentos.
-- Técnicos podem registrar demandas **já executadas** direto como concluídas.
-- OS atrasadas destacadas; abas *Em aberto · Atrasadas · Minhas · Concluídas · Todas*; exportação CSV; **impressão A4** com campos de assinatura.
-
-### Preventivas
-- Planos por abrigo/equipamento com periodicidade, antecedência, responsável, prioridade e checklist.
-- A rotina diária (06:40) gera as OS automaticamente; também há o botão **Gerar OS agora**.
-- Nunca duplica: enquanto houver OS em aberto do plano, aguarda.
-
-### Abrigos e equipamentos
-- Abrigos com tipo (Abrigo, Sede, RTV, RTVD, PDB…), ordem de importância, situação, coordenadas, UC de energia, contatos e instruções de acesso.
-- O instalador já cadastra os abrigos da Gazeta Vix (Fonte Grande, Sede, Serra, Morro do Céu, Morro do Moreno, Viana, Domingos Martins, Pedra Azul, Santa Maria de Jetibá e os PDBs). **As coordenadas são aproximadas   revise em Abrigos › Editar.**
-- Equipamentos com as categorias do SYS-RID 1.x (`TX`, `RX`, `SW`, `SU`, `NB`, `LK`) e novas (`EX`, `MUX`, `ANT`, `GMG`, `CLI`, `ENE`), nº de série, patrimônio, firmware, canal, frequência, potência, IP, instalação e garantia.
-- Mapa com cor por situação: verde (sem OS), azul (OS em aberto), laranja (prioridade alta), vermelho pulsante (crítica).
-
-### Estoque, documentos, relatórios
-- Itens com código, unidade, mínimo, local e custo; entradas, saídas e ajustes de inventário com histórico e saldo.
-- Biblioteca de manuais, ITs, laudos, projetos e fotos, vinculada a abrigo/equipamento/OS.
-- Relatórios por período e abrigo: total de OS, taxa de conclusão, **tempo médio de atendimento** das corretivas, **% de preventivas no prazo**, horas, custos + peças, equipamentos com mais corretivas, produtividade por executor. CSV e impressão.
-
-### Segurança e administração
-- Senhas com hash (scrypt/PBKDF2), **bloqueio** após 5 tentativas, proteção **CSRF**, cookies `HttpOnly`/`Secure`/`SameSite`, cabeçalhos de segurança e HTTPS no nginx.
-- Perfis: **Administrador**, **Operador/Especialista** (abre OS e edita cadastros), **Técnico** (registra demandas e executa as próprias OS) e **Somente leitura**.
-- **Auditoria** de logins e alterações; **backup** diário automático com retenção configurável; tela **Sistema** com backup sob demanda e teste do Telegram.
-
-## 🚀 Instalação em produção (Linux)
-
-Testado em **Debian 12 / Ubuntu 22.04+**. Requisitos mínimos: 1 vCPU, 1 GB RAM   roda tranquilamente no mesmo servidor do Painel Tx.
+Testado em **Debian 12 / Ubuntu 22.04+**. Requisitos mínimos: 1 vCPU, 1 GB de RAM; roda tranquilamente no mesmo servidor do Painel Tx.
 
 ```bash
 sudo apt install -y git
@@ -118,7 +113,7 @@ Opções: `--https-porta 443`, `--http-porta 80`, `--bind 127.0.0.1:8091`, `--se
 
 Depois de editar: `sudo systemctl restart sysrid`.
 
-## 🔧 Operação
+## Operação
 
 ```bash
 sudo /opt/sys-rid/bin/sysrid criar-admin --usuario marcos   # cria/redefine senha de admin
@@ -131,9 +126,9 @@ cd /opt/sys-rid && sudo ./update.sh                         # atualiza para a ve
 
 **Backup:** o banco é um único arquivo SQLite. Copie `/var/lib/sys-rid/backups/` (banco) e `/var/lib/sys-rid/uploads/` (arquivos) para fora do servidor. Para restaurar: pare o serviço, substitua `/var/lib/sys-rid/sysrid.db` pelo backup e inicie de novo.
 
-**Monitoramento:** `GET /saude` responde `{"status":"ok"}` sem login   use no Painel Tx ou no Zabbix.
+**Monitoramento:** `GET /saude` responde `{"status":"ok"}` sem login; use no Painel Tx ou no Zabbix.
 
-## 🔌 API de integração
+## API de integração
 
 Crie um token em **Admin › API**. O token herda o perfil do usuário escolhido.
 
@@ -155,7 +150,17 @@ curl -k -X POST https://SERVIDOR:8443/api/v1/os \
 | GET | `/api/v1/os?status=abertas&abrigo=ID&limite=100` | Ordens de serviço |
 | POST | `/api/v1/os` | Abre OS (`titulo` obrigatório; `abrigo` aceita nome ou código) |
 
-## 🧑‍💻 Desenvolvimento
+## Problemas comuns
+
+| Sintoma | Solução |
+|---|---|
+| O navegador avisa que o certificado não é confiável | é o certificado autoassinado criado na instalação; aceite ou troque pelo da empresa no nginx |
+| Esqueci a senha do administrador | `sudo /opt/sys-rid/bin/sysrid criar-admin --usuario marcos` redefine |
+| A conta foi bloqueada | são 5 senhas erradas seguidas; espere alguns minutos ou use o comando acima |
+| O mapa aparece sem ruas | sem internet, ele usa a base embutida dos municípios do ES |
+| Uma preventiva não gerou OS nova | enquanto houver OS em aberto do mesmo plano, ele espera |
+
+## Desenvolvimento
 
 ```bash
 python3 -m venv venv && . venv/bin/activate
@@ -169,7 +174,7 @@ pytest -q                         # testes
 
 ### Estrutura
 
-```
+```text
 sysrid/
 ├── __init__.py        # create_app, configuração, segurança
 ├── db.py              # schema SQLite e helpers
@@ -184,18 +189,19 @@ deploy/                # systemd (serviço + timer) e nginx
 install.sh · update.sh · bin/sysrid
 ```
 
-**Stack:** Python 3 · Flask · SQLite (WAL) · Gunicorn · nginx · Chart.js · Leaflet · Inter. Sem CDN   tudo servido localmente.
+**Stack:** Python 3 · Flask · SQLite (WAL) · Gunicorn · nginx · Chart.js · Leaflet · Inter. Sem CDN: tudo servido localmente.
 
-### Do SYS-RID 1.x para o 2.0
+## Histórico
 
-A versão 1.x (PHP + MySQL, 2018) continua disponível na tag [`v1.0.0`](https://github.com/aragonxpd154/sys-rid/tree/v1.0.0) e no histórico do Git. A 2.0 não reaproveita o banco antigo   ele continha apenas registros de teste. Veja o [CHANGELOG](CHANGELOG.md).
+A versão 1.x (PHP + MySQL, 2018) continua disponível na tag [`v1.0.0`](https://github.com/aragonxpd154/sys-rid/tree/v1.0.0) e no histórico do Git. A 2.0 não reaproveita o banco antigo, que continha apenas registros de teste. Veja o [CHANGELOG](CHANGELOG.md).
 
-## 📝 Licença
+## Licença
 
-GPL v3.0   veja [LICENSE](LICENSE).
+Código sob a [GPL versão 3](LICENSE).
 
 Créditos de terceiros: [Chart.js](https://www.chartjs.org/) (MIT), [Leaflet](https://leafletjs.com/) (BSD-2), [Lucide](https://lucide.dev/) (ISC), fontes [Inter](https://rsms.me/inter/) e [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL), limites municipais do ES do IBGE via [geodata-br](https://github.com/tbrugz/geodata-br).
 
----
-
-Feito com ♥ por **Marcos Santos (Obel)**   Transmissão · Rede Gazeta · [LinkedIn](https://www.linkedin.com/in/marcosobel)
+<p align="center">
+  <img src="assets/obellab.png" alt="ObelLab: radiodifusão, redes e eletrônica" width="340"><br>
+  <sub>© 2018-2026 <a href="https://github.com/aragonxpd154">Marcos Santos</a> · Transmissão, Rede Gazeta · ObelLab</sub>
+</p>
